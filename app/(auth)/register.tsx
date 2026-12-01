@@ -1,18 +1,8 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { signUp } from '@/lib/auth';
+import { AuthButton, AuthField, AuthNotice, AuthShell, authStyles } from '@/components/AuthShell';
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -20,201 +10,169 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [success, setSuccess] = useState(false);
 
   async function handleRegister() {
-    // Validasi input
-    if (!nama || !email || !password || !confirmPassword) {
-      Alert.alert('Error', 'Semua field harus diisi');
+    const normalizedName = nama.trim();
+    const normalizedEmail = email.trim();
+
+    if (!normalizedName || !normalizedEmail || !password || !confirmPassword) {
+      setErrorMessage('Semua kolom harus diisi.');
       return;
     }
-
-    if (password !== confirmPassword) {
-      Alert.alert('Error', 'Password dan konfirmasi password tidak sama');
-      return;
-    }
-
     if (password.length < 6) {
-      Alert.alert('Error', 'Password minimal 6 karakter');
+      setErrorMessage('Kata sandi minimal 6 karakter.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMessage('Kata sandi dan konfirmasi tidak sama.');
       return;
     }
 
+    setErrorMessage('');
     setLoading(true);
     try {
-      await signUp(email, password, nama);
-      Alert.alert(
-        'Registrasi Berhasil',
-        'Akun Anda telah dibuat. Silakan login.',
-        [{ text: 'OK', onPress: () => router.replace('/(auth)/login') }]
-      );
-    } catch (error: any) {
-      Alert.alert(
-        'Registrasi Gagal',
-        error.message || 'Terjadi kesalahan saat mendaftar. Silakan coba lagi.'
+      await signUp(normalizedEmail, password, normalizedName);
+      setSuccess(true);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : '';
+      setErrorMessage(
+        message.toLowerCase().includes('already registered')
+          ? 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.'
+          : message || 'Terjadi kesalahan saat mendaftar. Silakan coba lagi.'
       );
     } finally {
       setLoading(false);
     }
   }
 
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.content}>
-          <Text style={styles.title}>Daftar Akun Baru</Text>
-          <Text style={styles.subtitle}>
-            Daftar sebagai warga untuk melaporkan kerusakan infrastruktur
-          </Text>
-
-          <View style={styles.form}>
-            <Text style={styles.label}>Nama Lengkap</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Masukkan nama lengkap"
-              value={nama}
-              onChangeText={setNama}
-              autoCapitalize="words"
-              editable={!loading}
-            />
-
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="nama@email.com"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
-
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Minimal 6 karakter"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
-
-            <Text style={styles.label}>Konfirmasi Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Masukkan ulang password"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
-
-            <TouchableOpacity
-              style={[styles.button, loading && styles.buttonDisabled]}
-              onPress={handleRegister}
-              disabled={loading}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Daftar</Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.loginContainer}>
-              <Text style={styles.loginText}>Sudah punya akun? </Text>
-              <TouchableOpacity
-                onPress={() => router.back()}
-                disabled={loading}
-              >
-                <Text style={styles.loginLink}>Masuk di sini</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
+  if (success) {
+    return (
+      <AuthShell mode="register">
+        <View style={styles.successMark}>
+          <Text style={styles.successMarkText}>✓</Text>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Text style={[authStyles.cardEyebrow, styles.centerText]}>AKUN DIBUAT</Text>
+        <Text style={[authStyles.cardTitle, styles.centerText]}>Selamat bergabung</Text>
+        <Text style={[authStyles.cardSubtitle, styles.centerText]}>
+          Akun warga Anda berhasil dibuat. Silakan masuk untuk mulai melaporkan
+          kerusakan di sekitar Anda.
+        </Text>
+        <AuthButton label="Masuk ke LaporDesa" onPress={() => router.replace('/(auth)/login')} />
+        <Text style={[authStyles.helperText, { marginTop: 18 }]}>
+          Jika desa Anda mengaktifkan verifikasi email, cek kotak masuk sebelum masuk.
+        </Text>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell mode="register">
+      <Text style={authStyles.cardEyebrow}>AKUN WARGA</Text>
+      <Text style={authStyles.cardTitle}>Buat akun baru</Text>
+      <Text style={authStyles.cardSubtitle}>
+        Lengkapi data berikut untuk melaporkan kerusakan infrastruktur dan memantau
+        tindak lanjutnya.
+      </Text>
+
+      {!!errorMessage && <AuthNotice type="error" message={errorMessage} />}
+
+      <View style={authStyles.form}>
+        <AuthField
+          label="Nama lengkap"
+          placeholder="Nama sesuai KTP"
+          value={nama}
+          onChangeText={setNama}
+          autoCapitalize="words"
+          returnKeyType="next"
+          editable={!loading}
+        />
+
+        <AuthField
+          label="Email"
+          placeholder="nama@email.com"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+          editable={!loading}
+        />
+
+        <AuthField
+          label="Kata sandi"
+          placeholder="Minimal 6 karakter"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+          editable={!loading}
+          hint="Gunakan kombinasi yang mudah Anda ingat."
+          rightSlot={(
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+              style={authStyles.passwordToggle}
+              onPress={() => setShowPassword((current) => !current)}
+            >
+              <Text style={authStyles.passwordToggleText}>{showPassword ? 'Sembunyikan' : 'Lihat'}</Text>
+            </TouchableOpacity>
+          )}
+        />
+
+        <AuthField
+          label="Ulangi kata sandi"
+          placeholder="Masukkan ulang kata sandi"
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="go"
+          editable={!loading}
+          onSubmitEditing={() => void handleRegister()}
+        />
+      </View>
+
+      <AuthButton label="Daftar sebagai warga" loading={loading} onPress={() => void handleRegister()} />
+
+      <View style={authStyles.switchRow}>
+        <Text style={authStyles.switchText}>Sudah punya akun?</Text>
+        <TouchableOpacity
+          accessibilityRole="link"
+          onPress={() => router.replace('/(auth)/login')}
+          disabled={loading}
+        >
+          <Text style={authStyles.switchLink}>Masuk di sini</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={authStyles.helperText}>
+        Akun petugas dan admin dibuat oleh pengelola desa.
+      </Text>
+    </AuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  content: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#333',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 32,
-  },
-  form: {
-    width: '100%',
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  input: {
+  successMark: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    alignSelf: 'center',
+    backgroundColor: '#E8F2EC',
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 16,
-    backgroundColor: '#fff',
-  },
-  button: {
-    backgroundColor: '#2196F3',
-    padding: 16,
-    borderRadius: 8,
+    borderColor: '#CFE3D8',
     alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonDisabled: {
-    backgroundColor: '#B3D9FF',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  loginContainer: {
-    flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 24,
+    marginBottom: 18,
   },
-  loginText: {
-    fontSize: 14,
-    color: '#666',
-  },
-  loginLink: {
-    fontSize: 14,
-    color: '#2196F3',
-    fontWeight: '600',
-  },
+  successMarkText: { color: '#2F6B52', fontSize: 28, fontWeight: '900' },
+  centerText: { textAlign: 'center' },
 });

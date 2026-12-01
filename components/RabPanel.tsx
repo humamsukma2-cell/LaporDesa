@@ -5,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { formatDateTime } from '@/lib/laporan-ui';
 import { supabase } from '@/lib/supabase';
 import { CITIZEN_COLORS as C, CITIZEN_GLASS_SHADOW } from '@/lib/masyarakat-theme';
+import { PETUGAS_COLORS as P } from '@/lib/petugas-theme';
 import {
   formatFileSize,
   formatRupiah,
@@ -18,6 +19,8 @@ type Props = {
   emptyText?: string;
   /** Saat true, panel tidak menggambar kartu sendiri agar tidak bertumpuk di dalam kartu induk. */
   embedded?: boolean;
+  /** Palet warna mengikuti aktor yang sedang melihat. */
+  tone?: 'masyarakat' | 'petugas';
 };
 
 async function blobToBase64(blob: Blob): Promise<string> {
@@ -29,14 +32,15 @@ async function blobToBase64(blob: Blob): Promise<string> {
   });
 }
 
-export function RabPanel({ data, emptyText = 'RAB belum tersedia untuk laporan ini.', embedded = false }: Props) {
+export function RabPanel({ data, emptyText = 'RAB belum tersedia untuk laporan ini.', embedded = false, tone = 'masyarakat' }: Props) {
   const [opening, setOpening] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
+  const petugas = tone === 'petugas';
 
-  if (!data) return <Text style={styles.muted}>{emptyText}</Text>;
+  if (!data) return <Text style={[styles.muted, petugas && styles.mutedPetugas]}>{emptyText}</Text>;
   if (!data.version) {
-    return <Text style={styles.muted}>RAB sudah terbit, tetapi file PDF belum tersedia. Hubungi admin desa.</Text>;
+    return <Text style={[styles.muted, petugas && styles.mutedPetugas]}>RAB sudah terbit, tetapi file PDF belum tersedia. Hubungi admin desa.</Text>;
   }
 
   const { rab, version } = data;
@@ -93,54 +97,58 @@ export function RabPanel({ data, emptyText = 'RAB belum tersedia untuk laporan i
   }
 
   return (
-    <View style={[styles.card, embedded && styles.embeddedCard]}>
+    <View style={[styles.card, embedded && styles.embeddedCard, petugas && styles.cardPetugas]}>
       <View style={styles.row}>
-        <Text style={styles.label}>Nomor RAB</Text>
-        <Text style={styles.value}>{rab.nomor_rab}</Text>
+        <Text style={[styles.label, petugas && styles.labelPetugas]}>Nomor RAB</Text>
+        <Text style={[styles.value, petugas && styles.valuePetugas]}>{rab.nomor_rab}</Text>
       </View>
       <View style={styles.row}>
-        <Text style={styles.label}>Judul</Text>
-        <Text style={styles.value}>{rab.judul}</Text>
+        <Text style={[styles.label, petugas && styles.labelPetugas]}>Judul</Text>
+        <Text style={[styles.value, petugas && styles.valuePetugas]}>{rab.judul}</Text>
       </View>
       <View style={styles.row}>
-        <Text style={styles.label}>Total anggaran</Text>
-        <Text style={styles.total}>{formatRupiah(rab.total_anggaran)}</Text>
+        <Text style={[styles.label, petugas && styles.labelPetugas]}>Total anggaran</Text>
+        <Text style={[styles.total, petugas && styles.totalPetugas]}>{formatRupiah(rab.total_anggaran)}</Text>
       </View>
       <View style={styles.row}>
-        <Text style={styles.label}>Sumber dana</Text>
-        <Text style={styles.value}>{rab.sumber_dana}</Text>
+        <Text style={[styles.label, petugas && styles.labelPetugas]}>Sumber dana</Text>
+        <Text style={[styles.value, petugas && styles.valuePetugas]}>{rab.sumber_dana}</Text>
       </View>
       {!!rab.catatan && (
         <View style={styles.row}>
-          <Text style={styles.label}>Catatan</Text>
-          <Text style={styles.value}>{rab.catatan}</Text>
+          <Text style={[styles.label, petugas && styles.labelPetugas]}>Catatan</Text>
+          <Text style={[styles.value, petugas && styles.valuePetugas]}>{rab.catatan}</Text>
         </View>
       )}
       <View style={styles.row}>
-        <Text style={styles.label}>Dokumen PDF</Text>
-        <Text style={styles.value}>Versi {version.nomor_versi} · {formatFileSize(version.ukuran_file)}</Text>
+        <Text style={[styles.label, petugas && styles.labelPetugas]}>Dokumen PDF</Text>
+        <Text style={[styles.value, petugas && styles.valuePetugas]}>Versi {version.nomor_versi} · {formatFileSize(version.ukuran_file)}</Text>
       </View>
       {!!rab.published_at && (
         <View style={styles.row}>
-          <Text style={styles.label}>Diterbitkan</Text>
-          <Text style={styles.value}>{formatDateTime(rab.published_at)}</Text>
+          <Text style={[styles.label, petugas && styles.labelPetugas]}>Diterbitkan</Text>
+          <Text style={[styles.value, petugas && styles.valuePetugas]}>{formatDateTime(rab.published_at)}</Text>
         </View>
       )}
 
-      {!!error && <Text style={styles.error}>{error}</Text>}
+      {!!error && <Text style={[styles.error, petugas && styles.errorPetugas]}>{error}</Text>}
 
       <TouchableOpacity
-        style={[styles.button, opening && styles.disabled]}
+        style={[styles.button, petugas && styles.buttonPetugas, opening && styles.disabled]}
         onPress={() => void handleOpen()}
         disabled={opening}
       >
-        {opening ? <ActivityIndicator color={C.white} /> : <Text style={styles.buttonText}>{error ? 'Coba buka lagi' : 'Buka PDF RAB'}</Text>}
+        {opening ? <ActivityIndicator color={P.white} /> : <Text style={styles.buttonText}>{error ? 'Coba buka lagi' : 'Buka PDF RAB'}</Text>}
       </TouchableOpacity>
-      <TouchableOpacity style={[styles.downloadButton, downloading && styles.disabled]} onPress={() => void handleDownload()} disabled={downloading}>
-        {downloading ? <ActivityIndicator color={C.primaryStrong} /> : <Text style={styles.downloadText}>Unduh PDF RAB</Text>}
+      <TouchableOpacity
+        style={[styles.downloadButton, petugas && styles.downloadButtonPetugas, downloading && styles.disabled]}
+        onPress={() => void handleDownload()}
+        disabled={downloading}
+      >
+        {downloading ? <ActivityIndicator color={petugas ? P.primaryDark : C.primaryStrong} /> : <Text style={[styles.downloadText, petugas && styles.downloadTextPetugas]}>Unduh PDF RAB</Text>}
       </TouchableOpacity>
 
-      <Text style={styles.note}>
+      <Text style={[styles.note, petugas && styles.notePetugas]}>
         RAB diterbitkan untuk transparansi. Keputusan penggunaan anggaran tetap berada pada pihak berwenang.
       </Text>
     </View>
@@ -162,4 +170,14 @@ const styles = StyleSheet.create({
   error: { color: C.danger, fontSize: 13, lineHeight: 19, marginTop: 6 },
   note: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 10 },
   muted: { color: '#64748B', fontSize: 13, lineHeight: 20, marginTop: 6 },
+  cardPetugas: { backgroundColor: P.surface, borderRadius: 16, borderColor: P.borderSoft, shadowColor: P.shadow, shadowOpacity: 0.08 },
+  labelPetugas: { color: P.textMuted },
+  valuePetugas: { color: P.textStrong },
+  totalPetugas: { color: P.primaryDark },
+  buttonPetugas: { backgroundColor: P.primary, borderRadius: 12 },
+  downloadButtonPetugas: { borderColor: P.primaryLine, backgroundColor: P.primarySoft, borderRadius: 12 },
+  downloadTextPetugas: { color: P.primaryDark },
+  errorPetugas: { color: P.danger },
+  notePetugas: { color: P.textMuted },
+  mutedPetugas: { color: P.textMuted },
 });

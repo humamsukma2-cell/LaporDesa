@@ -67,3 +67,12 @@ export const CITIZEN_SOFT_SHADOW = {
 } as const;
 
 export const CITIZEN_PILL_RADIUS = 999;
+
+/** Shadow lembut untuk floating bottom navigation warga. */
+export const CITIZEN_BOTTOM_NAV_SHADOW = {
+  shadowColor: '#173A50',
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.12,
+  shadowRadius: 16,
+  elevation: 8,
+} as const;

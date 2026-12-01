@@ -1,13 +1,27 @@
-import React, { createContext, useContext, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import React, { createContext, useContext, useEffect, useState } from 'react';
+import {
+  Keyboard,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { useAuth } from '@/contexts/AuthContext';
+import { CollapsibleHeader, HeaderScrollProvider } from '@/components/CollapsibleHeader';
+import { CITIZEN_BOTTOM_NAV_SHADOW, CITIZEN_CARD_SHADOW } from '@/lib/masyarakat-theme';
 
 /**
  * Layout tunggal aktor masyarakat.
  * Desktop: satu sidebar biru muda + area konten.
  * Mobile: tanpa sidebar, hanya floating bottom navigation berbentuk kapsul.
+ * Halaman detail menyembunyikan navigasi bawah agar fokus pada isi laporan.
  * Layout ini TIDAK memakai AdminShell agar sidebar admin tidak pernah muncul.
  */
 
@@ -27,63 +41,23 @@ const M = {
   textSubtle: '#5C747E',
   black: '#0B0F14',
   white: '#FFFFFF',
+  danger: '#B42332',
 } as const;
 
 const MENU = [
-  { title: 'Beranda', route: '/(masyarakat)/(tabs)/beranda', icon: 'home' },
-  { title: 'Buat Laporan', route: '/(masyarakat)/(tabs)/buat-laporan', icon: 'plus' },
-  { title: 'Riwayat', route: '/(masyarakat)/(tabs)/riwayat', icon: 'clock' },
-  { title: 'RAB', route: '/(masyarakat)/(tabs)/rab', icon: 'doc' },
+  { title: 'Beranda', route: '/(masyarakat)/(tabs)/beranda', icon: 'home', label: 'Beranda' },
+  { title: 'Buat Laporan', route: '/(masyarakat)/(tabs)/buat-laporan', icon: 'plus', label: 'Lapor' },
+  { title: 'Riwayat', route: '/(masyarakat)/(tabs)/riwayat', icon: 'clock', label: 'Riwayat' },
+  { title: 'RAB', route: '/(masyarakat)/(tabs)/rab', icon: 'file-text', label: 'RAB' },
 ] as const;
 
-type NavIconName = (typeof MENU)[number]['icon'];
-
-/** Ikon navigasi digambar dengan View agar tampil konsisten di web dan Android. */
-function NavIcon({ name, color, size = 20 }: { name: NavIconName; color: string; size?: number }) {
-  const stroke = Math.max(1.6, size * 0.09);
-  if (name === 'home') {
-    const cell = (size - stroke * 1.4) / 2;
-    return (
-      <View style={{ width: size, height: size, flexDirection: 'row', flexWrap: 'wrap', gap: stroke * 1.4 }}>
-        <View style={{ width: cell, height: cell, borderRadius: 2, backgroundColor: color }} />
-        <View style={{ width: cell, height: cell, borderRadius: 2, backgroundColor: color }} />
-        <View style={{ width: cell, height: cell, borderRadius: 2, backgroundColor: color }} />
-        <View style={{ width: cell, height: cell, borderRadius: 2, backgroundColor: color }} />
-      </View>
-    );
-  }
-  if (name === 'plus') {
-    return (
-      <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: size, height: stroke, borderRadius: stroke, backgroundColor: color }} />
-        <View style={{ position: 'absolute', width: stroke, height: size, borderRadius: stroke, backgroundColor: color }} />
-      </View>
-    );
-  }
-  if (name === 'clock') {
-    return (
-      <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: stroke, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ position: 'absolute', width: stroke, height: size * 0.28, top: size * 0.22, borderRadius: stroke, backgroundColor: color }} />
-        <View style={{ position: 'absolute', width: size * 0.26, height: stroke, left: size * 0.5 - stroke / 2, top: size * 0.5 - stroke / 2, borderRadius: stroke, backgroundColor: color }} />
-      </View>
-    );
-  }
-  return (
-    <View style={{ width: size * 0.8, height: size, borderWidth: stroke, borderColor: color, borderRadius: 3, paddingHorizontal: size * 0.14, justifyContent: 'center', gap: size * 0.11 }}>
-      <View style={{ height: stroke, borderRadius: stroke, backgroundColor: color }} />
-      <View style={{ height: stroke, width: '72%', borderRadius: stroke, backgroundColor: color }} />
-      <View style={{ height: stroke, width: '88%', borderRadius: stroke, backgroundColor: color }} />
-    </View>
-  );
-}
-
-type ShellContextValue = { desktop: boolean; tablet: boolean };
-const ShellContext = createContext<ShellContextValue>({ desktop: false, tablet: false });
+type ShellContextValue = { desktop: boolean; tablet: boolean; wide: boolean };
+const ShellContext = createContext<ShellContextValue>({ desktop: false, tablet: false, wide: false });
 export const useMasyarakatShell = () => useContext(ShellContext);
 
 /** Transisi halus khusus web; diabaikan pada native. */
 const webTransition = Platform.OS === 'web'
-  ? ({ transitionProperty: 'background-color, color', transitionDuration: '220ms' } as object)
+  ? ({ transitionProperty: 'background-color, color, border-color', transitionDuration: '220ms' } as object)
   : {};
 
 function useActiveMenu() {
@@ -91,31 +65,53 @@ function useActiveMenu() {
   return MENU.find((item) => pathname.includes(item.route.split('/').pop() ?? ''))?.title ?? 'Beranda';
 }
 
+function initials(name?: string | null) {
+  const parts = (name ?? 'Warga Desa').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'WD';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function MasyarakatShell({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const desktop = width >= 1024;
   const tablet = width >= 768 && width < 1024;
   const wide = desktop || tablet;
+  const isDetail = pathname.includes('/detail/');
   const router = useRouter();
-  const { profile, signOut } = useAuth();
+  const { profile, session, signOut } = useAuth();
   const active = useActiveMenu();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const name = profile?.nama ?? 'Warga Desa';
+  const email = session?.user?.email ?? '';
+  const showBottomNav = !wide && !isDetail && !keyboardVisible;
+
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   async function handleSignOut() {
     try {
       await signOut();
+      setAccountOpen(false);
       router.replace('/(auth)/login');
     } catch (error) {
       console.error('[MasyarakatShell] Error signing out:', error);
     }
   }
 
-  const name = profile?.nama ?? 'Warga Desa';
-  const initial = name.slice(0, 1).toUpperCase();
-
   return (
-    <ShellContext.Provider value={{ desktop, tablet }}>
+    <ShellContext.Provider value={{ desktop, tablet, wide }}>
       <SafeAreaView style={styles.root} edges={['top']}>
+        <HeaderScrollProvider resetKey={pathname}>
         <View style={styles.pageShell}>
           {wide && (
             <View style={[styles.sidebar, tablet && styles.sidebarTablet]}>
@@ -147,7 +143,7 @@ export function MasyarakatShell({ children }: { children: React.ReactNode }) {
 
               <View style={styles.profile}>
                 <View style={styles.profileInitialWrap}>
-                  <Text style={styles.profileInitial}>{initial}</Text>
+                  <Text style={styles.profileInitial}>{initials(profile?.nama)}</Text>
                 </View>
                 <View style={styles.profileIdentity}>
                   <Text style={styles.profileName} numberOfLines={1}>{name}</Text>
@@ -174,15 +170,79 @@ export function MasyarakatShell({ children }: { children: React.ReactNode }) {
             ) : (
               <View style={styles.mobileBar}>
                 <Text style={styles.mobileBrandName}>LaporDesa</Text>
-                <Text style={styles.mobileSection} numberOfLines={1}>{active}</Text>
+                <Text style={styles.mobileSection} numberOfLines={1}>{isDetail ? 'Detail Laporan' : active}</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Buka akun warga"
+                  style={styles.mobileAvatar}
+                  onPress={() => setAccountOpen(true)}
+                >
+                  <Text style={styles.mobileAvatarText}>{initials(profile?.nama)}</Text>
+                </TouchableOpacity>
               </View>
             )}
 
-            <View style={[styles.body, !wide && styles.bodyMobile, !wide && { paddingBottom: 88 + insets.bottom }]}>{children}</View>
+            <View
+              style={[
+                styles.body,
+                !wide && { paddingBottom: showBottomNav ? 88 + insets.bottom : insets.bottom },
+              ]}
+            >
+              {children}
+            </View>
           </View>
         </View>
+        </HeaderScrollProvider>
 
-        {!wide && <MasyarakatBottomNav active={active} onNavigate={(route) => router.push(route as never)} />}
+        {showBottomNav && (
+          <MasyarakatBottomNav active={active} onNavigate={(route) => router.push(route as never)} />
+        )}
+
+        <Modal
+          visible={accountOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setAccountOpen(false)}
+        >
+          <View style={styles.accountRoot}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Tutup akun"
+              style={styles.accountOverlay}
+              onPress={() => setAccountOpen(false)}
+            />
+            <View style={[styles.accountSheet, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+              <View style={styles.accountHandle} />
+              <View style={styles.accountProfile}>
+                <View style={styles.accountAvatar}>
+                  <Text style={styles.accountAvatarText}>{initials(profile?.nama)}</Text>
+                </View>
+                <View style={styles.accountCopy}>
+                  <Text style={styles.accountName} numberOfLines={1}>{name}</Text>
+                  <Text style={styles.accountRole}>Warga desa</Text>
+                  {!!email && <Text style={styles.accountEmail} numberOfLines={1}>{email}</Text>}
+                </View>
+              </View>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Keluar dari akun"
+                style={styles.accountSignOut}
+                onPress={() => void handleSignOut()}
+              >
+                <Text style={styles.accountSignOutText}>Keluar dari akun</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Tutup akun"
+                style={styles.accountClose}
+                onPress={() => setAccountOpen(false)}
+              >
+                <Text style={styles.accountCloseText}>Tutup</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
     </ShellContext.Provider>
   );
@@ -217,9 +277,9 @@ function MasyarakatBottomNav({ active, onNavigate }: { active: string; onNavigat
                 webTransition,
               ]}
             >
-              <NavIcon name={item.icon} size={18} color={hot ? M.white : '#182A3A'} />
+              <Feather name={item.icon} size={19} color={hot ? M.white : '#182A3A'} />
               <Text style={[styles.bottomNavLabel, hot && styles.bottomNavLabelHot]}>
-                {item.title === 'Buat Laporan' ? 'Buat' : item.title}
+                {item.label}
               </Text>
             </Pressable>
           );
@@ -233,12 +293,14 @@ function MasyarakatBottomNav({ active, onNavigate }: { active: string; onNavigat
 export function MasyarakatPageHeader({ eyebrow, title, subtitle, note }: { eyebrow?: string; title: string; subtitle?: string; note?: string }) {
   const { desktop } = useMasyarakatShell();
   return (
-    <View style={[styles.pageHeader, desktop && styles.pageHeaderDesktop]}>
-      {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
-      <Text style={[styles.pageTitle, desktop && styles.pageTitleDesktop]}>{title}</Text>
-      {!!subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
-      {!!note && <Text style={styles.pageNote}>{note}</Text>}
-    </View>
+    <CollapsibleHeader measureKey={`${title}|${subtitle ?? ''}|${note ?? ''}`}>
+      <View style={[styles.pageHeader, desktop && styles.pageHeaderDesktop]}>
+        {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
+        <Text style={[styles.pageTitle, desktop && styles.pageTitleDesktop]}>{title}</Text>
+        {!!subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
+        {!!note && <Text style={styles.pageNote}>{note}</Text>}
+      </View>
+    </CollapsibleHeader>
   );
 }
 
@@ -278,9 +340,8 @@ const styles = StyleSheet.create({
   profileInitial: { color: M.white, fontWeight: '800', fontSize: 17, lineHeight: 21 },
   profileName: { color: M.sidebarDeep, fontWeight: '800', fontSize: 14, letterSpacing: -0.1 },
   profileRole: { color: M.sidebarMuted, fontSize: 11.5, marginTop: 3, fontWeight: '500' },
-  signOutButton: { minHeight: 46, borderRadius: 12, backgroundColor: M.black, alignItems: 'center', justifyContent: 'center', marginTop: 14 },
-  signOutText: { color: M.white, fontWeight: '700', fontSize: 13.5, letterSpacing: 0.2 },
-
+  signOutButton: { minHeight: 46, borderRadius: 12, backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(12,52,72,0.22)', alignItems: 'center', justifyContent: 'center', marginTop: 14 },
+  signOutText: { color: M.sidebarText, fontWeight: '700', fontSize: 13.5, letterSpacing: 0.2 },
 
   mainColumn: { flex: 1, minWidth: 0, backgroundColor: M.background },
   topbar: { height: 64, paddingHorizontal: 40, backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
@@ -289,10 +350,11 @@ const styles = StyleSheet.create({
 
   mobileBar: { minHeight: 64, paddingHorizontal: 16, backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
   mobileBrandName: { color: '#1E7BA8', fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
-  mobileSection: { marginLeft: 'auto', color: M.textMuted, fontSize: 11, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  mobileSection: { flex: 1, minWidth: 0, color: M.textMuted, fontSize: 11, fontWeight: '600', textAlign: 'right' },
+  mobileAvatar: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#E4F1F9', borderWidth: 1, borderColor: '#CFE5F4', alignItems: 'center', justifyContent: 'center' },
+  mobileAvatarText: { color: '#1E6A96', fontSize: 11, fontWeight: '900' },
 
   body: { flex: 1, minHeight: 0 },
-  bodyMobile: { paddingBottom: 104 },
 
   bottomNavWrap: { position: 'absolute', left: 0, right: 0, bottom: 10, alignItems: 'center', paddingHorizontal: 20 },
   bottomNav: {
@@ -303,20 +365,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderRadius: 999,
     paddingVertical: 5,
-    paddingHorizontal: 8,
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 6,
+    backgroundColor: M.surface,
     borderWidth: 1,
     borderColor: M.border,
-    shadowColor: '#173A50',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    elevation: 8,
+    ...CITIZEN_BOTTOM_NAV_SHADOW,
   },
-  bottomNavItem: { flex: 1, minHeight: 46, borderRadius: 999, alignItems: 'center', justifyContent: 'center', gap: 2, paddingVertical: 4 },
+  bottomNavItem: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 4 },
   bottomNavItemHot: { backgroundColor: M.black },
   bottomNavItemPressed: { opacity: 0.88 },
-  bottomNavLabel: { color: '#182A3A', fontSize: 10 },
+  bottomNavLabel: { color: '#182A3A', fontSize: 11 },
   bottomNavLabelHot: { color: M.white, fontWeight: '700' },
 
   pageHeader: { backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16 },
@@ -330,4 +388,31 @@ const styles = StyleSheet.create({
   pageFooter: { marginTop: 24, marginHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: M.border, flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingBottom: 24 },
   pageFooterDesktop: { marginHorizontal: 40, paddingBottom: 28 },
   footerText: { color: '#7C909A', fontSize: 10 },
+
+  accountRoot: { flex: 1, justifyContent: 'flex-end' },
+  accountOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(12,27,42,0.36)' },
+  accountSheet: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+    backgroundColor: M.surface,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 20,
+    ...CITIZEN_CARD_SHADOW,
+  },
+  accountHandle: { width: 42, height: 4, borderRadius: 2, backgroundColor: M.border, alignSelf: 'center', marginBottom: 18 },
+  accountProfile: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  accountAvatar: { width: 56, height: 56, borderRadius: 16, backgroundColor: '#E4F1F9', borderWidth: 1, borderColor: '#CFE5F4', alignItems: 'center', justifyContent: 'center' },
+  accountAvatarText: { color: '#1E6A96', fontSize: 17, fontWeight: '900' },
+  accountCopy: { flex: 1, minWidth: 0 },
+  accountName: { color: M.textStrong, fontSize: 17, fontWeight: '800' },
+  accountRole: { color: M.textMuted, fontSize: 12, marginTop: 3 },
+  accountEmail: { color: M.textMuted, fontSize: 11, marginTop: 3 },
+  accountSignOut: { minHeight: 48, borderRadius: 999, backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(180,35,50,0.35)', alignItems: 'center', justifyContent: 'center', marginTop: 20 },
+  accountSignOutText: { color: M.danger, fontSize: 14, fontWeight: '800' },
+  accountClose: { minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
+  accountCloseText: { color: M.textMuted, fontSize: 13, fontWeight: '700' },
 });

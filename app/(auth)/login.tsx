@@ -1,25 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
+  Animated,
+  Easing,
+  Platform,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
+  View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { signIn } from '@/lib/auth';
 import { useAuth } from '@/contexts/AuthContext';
+import { AuthButton, AuthField, AuthNotice, AuthShell, authStyles } from '@/components/AuthShell';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { profile, profileError, loading: authLoading } = useAuth();
+  const { profile, profileError } = useAuth();
+  const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const revealAnim = useRef(new Animated.Value(1)).current;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -41,7 +44,7 @@ export default function LoginScreen() {
   async function handleLogin() {
     const normalizedEmail = email.trim();
     if (!normalizedEmail || !password) {
-      setErrorMessage('Email dan password harus diisi.');
+      setErrorMessage('Email dan kata sandi harus diisi.');
       return;
     }
 
@@ -50,16 +53,15 @@ export default function LoginScreen() {
     try {
       const data = await signIn(normalizedEmail, password);
       if (!data.user) {
-        throw new Error('Login tidak berhasil. Periksa email dan password, lalu coba lagi.');
+        throw new Error('Login tidak berhasil. Periksa email dan kata sandi, lalu coba lagi.');
       }
-
-      // AuthContext akan memuat profil, lalu effect di atas mengarahkan sesuai peran.
+      // AuthContext memuat profil, lalu effect di atas mengarahkan sesuai peran.
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : '';
       const lowerMessage = message.toLowerCase();
       setErrorMessage(
         lowerMessage.includes('invalid login credentials') || lowerMessage.includes('invalid_credentials')
-          ? 'Email atau password salah. Periksa kembali dan coba lagi.'
+          ? 'Email atau kata sandi salah. Periksa kembali dan coba lagi.'
           : message || 'Tidak dapat masuk. Periksa koneksi internet dan coba lagi.'
       );
     } finally {
@@ -67,161 +69,103 @@ export default function LoginScreen() {
     }
   }
 
+  function togglePassword() {
+    setShowPassword((current) => !current);
+    revealAnim.setValue(0);
+    Animated.timing(revealAnim, {
+      toValue: 1,
+      duration: 200,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+  }
+
+  const visibleError = errorMessage || profileError;
+
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={styles.content}>
-          <Text style={styles.title}>LaporDesa</Text>
-          <Text style={styles.subtitle}>
-            Aplikasi Pemantauan Kerusakan Infrastruktur Desa
-          </Text>
+    <AuthShell mode="login">
+      <Text style={authStyles.cardEyebrow}>MASUK AKUN</Text>
+      <Text style={authStyles.cardTitle}>Selamat datang kembali</Text>
+      <Text style={authStyles.cardSubtitle}>
+        Masuk untuk melanjutkan ke ruang layanan desa. Gunakan akun warga, admin desa,
+        atau petugas lapangan Anda.
+      </Text>
 
-          <View style={styles.form}>
-            {!!(errorMessage || profileError) && (
-              <View accessibilityRole="alert" style={styles.errorBox}>
-                <Text style={styles.errorText}>{errorMessage || profileError}</Text>
-              </View>
-            )}
+      {!!visibleError && <AuthNotice type="error" message={visibleError} />}
 
-            <Text style={styles.label}>Email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="nama@email.com"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
+      <View style={authStyles.form}>
+        <AuthField
+          label="Email"
+          placeholder="nama@email.com"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="next"
+          editable={!loading}
+          onSubmitEditing={() => passwordRef.current?.focus()}
+        />
 
-            <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Masukkan password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
-
-            <TouchableOpacity
-              style={[styles.button, loading && styles.buttonDisabled]}
-              onPress={handleLogin}
-              disabled={loading}
+        <AuthField
+          label="Kata sandi"
+          placeholder="Masukkan kata sandi"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="done"
+          editable={!loading}
+          inputRef={passwordRef}
+          onSubmitEditing={() => void handleLogin()}
+          rightSlot={(
+            <Animated.View
+              style={{
+                opacity: revealAnim,
+                transform: [
+                  {
+                    translateY: revealAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [4, 0],
+                    }),
+                  },
+                ],
+              }}
             >
-              {loading || authLoading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Masuk</Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.registerContainer}>
-              <Text style={styles.registerText}>Belum punya akun? </Text>
               <TouchableOpacity
-                onPress={() => router.push('/(auth)/register')}
-                disabled={loading}
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+                accessibilityHint="Mengubah tampilan kata sandi"
+                style={authStyles.passwordToggle}
+                onPress={togglePassword}
               >
-                <Text style={styles.registerLink}>Daftar di sini</Text>
+                <Text style={authStyles.passwordToggleText}>
+                  {showPassword ? 'Sembunyikan' : 'Lihat'}
+                </Text>
               </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+            </Animated.View>
+          )}
+        />
+      </View>
+
+      <AuthButton label="Masuk ke LaporDesa" loading={loading} onPress={() => void handleLogin()} />
+
+      <View style={authStyles.switchRow}>
+        <Text style={authStyles.switchText}>Belum punya akun warga?</Text>
+        <TouchableOpacity
+          accessibilityRole="link"
+          accessibilityLabel="Daftar sebagai warga"
+          onPress={() => router.push('/(auth)/register')}
+          disabled={loading}
+        >
+          <Text style={authStyles.switchLink}>Daftar sebagai warga</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={authStyles.helperText}>
+        Akun petugas dan admin dibuat oleh pengelola desa.
+      </Text>
+    </AuthShell>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  scrollContent: {
-    flexGrow: 1,
-  },
-  content: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#2196F3',
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#666',
-    textAlign: 'center',
-    marginBottom: 48,
-  },
-  form: {
-    width: '100%',
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    marginBottom: 16,
-    backgroundColor: '#fff',
-  },
-  button: {
-    backgroundColor: '#2196F3',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonDisabled: {
-    backgroundColor: '#B3D9FF',
-  },
-  errorBox: {
-    backgroundColor: '#FDECEA',
-    borderColor: '#F44336',
-    borderWidth: 1,
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 16,
-  },
-  errorText: {
-    color: '#B71C1C',
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  registerContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 24,
-  },
-  registerText: {
-    fontSize: 14,
-    color: '#666',
-  },
-  registerLink: {
-    fontSize: 14,
-    color: '#2196F3',
-    fontWeight: '600',
-  },
-});

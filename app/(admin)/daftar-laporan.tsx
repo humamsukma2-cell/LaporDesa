@@ -4,6 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { STATUS_META, STATUS_ORDER, categoryName, describeError, formatDateTime, statusMeta } from '@/lib/laporan-ui';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C } from '@/lib/theme';
 import type { StatusLaporanType } from '@/types';
 
@@ -22,6 +23,7 @@ type Filter = 'all' | StatusLaporanType;
 
 export default function DaftarLaporanAdminScreen() {
   const router = useRouter();
+  const onHeaderScroll = useHeaderScroll();
   const params = useLocalSearchParams<{ status?: string }>();
   const { width } = useWindowDimensions();
   const desktop = width >= 1024;
@@ -162,6 +164,8 @@ export default function DaftarLaporanAdminScreen() {
             numColumns={columns}
             columnWrapperStyle={columns > 1 ? styles.columnRow : undefined}
             contentContainerStyle={[styles.list, desktop && styles.listDesktop]}
+            onScroll={onHeaderScroll}
+            scrollEventThrottle={16}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadReports(true)} tintColor={C.primary} />}
             ListFooterComponent={<AdminPageFooter note="Angka dan status berasal dari data laporan aktual." />}
           />

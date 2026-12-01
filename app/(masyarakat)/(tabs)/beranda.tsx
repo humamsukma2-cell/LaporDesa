@@ -1,11 +1,20 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import type { StatusLaporanType } from '@/types';
 import { formatRupiah } from '@/lib/rab';
 import { MasyarakatPageFooter, MasyarakatPageHeader, useMasyarakatShell } from '@/components/MasyarakatShell';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { CITIZEN_CARD_SHADOW, CITIZEN_COLORS as C, CITIZEN_RADIUS } from '@/lib/masyarakat-theme';
 
 type DashboardReport = {
@@ -17,16 +26,6 @@ type DashboardReport = {
   kategori: { nama: string } | { nama: string }[] | null;
 };
 type DashboardRab = { rab_id: string; nomor_rab: string; judul: string; total_anggaran: number | string };
-
-const STATUS_LABEL: Record<StatusLaporanType, string> = {
-  pending: 'Menunggu verifikasi',
-  needs_information: 'Perlu informasi',
-  verified: 'Terverifikasi',
-  assigned: 'Ditugaskan',
-  in_progress: 'Sedang ditangani',
-  resolved: 'Selesai',
-  rejected: 'Ditolak',
-};
 
 const STATUS_SHORT: Record<StatusLaporanType, string> = {
   pending: 'Menunggu',
@@ -46,14 +45,19 @@ function formatDate(value: string) {
 
 export default function BerandaMasyarakatScreen() {
   const router = useRouter();
+  const onHeaderScroll = useHeaderScroll();
   const { profile } = useAuth();
   const { desktop } = useMasyarakatShell();
   const [reports, setReports] = useState<DashboardReport[]>([]);
   const [rabs, setRabs] = useState<DashboardRab[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
+  const loadDashboard = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
+    setErrorMessage('');
     try {
       const [reportResult, rabResult] = await Promise.all([
         supabase
@@ -69,8 +73,10 @@ export default function BerandaMasyarakatScreen() {
       setRabs((rabResult.data ?? []) as DashboardRab[]);
     } catch (error) {
       console.error('[BerandaMasyarakat] Failed to load dashboard:', error);
+      setErrorMessage('Ringkasan belum dapat dimuat. Periksa koneksi internet lalu coba lagi.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [profile?.id]);
 
@@ -82,6 +88,7 @@ export default function BerandaMasyarakatScreen() {
   const rejectedCount = reports.filter((report) => report.status === 'rejected').length;
   const latestRab = rabs[0];
   const pad = desktop ? 40 : 16;
+  const hasReports = reports.length > 0;
 
   return (
     <View style={styles.page}>
@@ -92,14 +99,28 @@ export default function BerandaMasyarakatScreen() {
         note="Pantau laporan dan tindak lanjut pelayanan desa."
       />
 
-      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        {loading ? (
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        onScroll={onHeaderScroll}
+        scrollEventThrottle={16}
+        refreshControl={(
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void loadDashboard(true)}
+            tintColor={C.primaryStrong}
+            colors={[C.primaryStrong]}
+          />
+        )}
+      >
+        {loading && !refreshing ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="large" color="#1E7BA8" />
+            <ActivityIndicator size="large" color={C.primaryStrong} />
             <Text style={styles.muted}>Memuat ringkasan laporan…</Text>
           </View>
         ) : (
           <>
+            {(!errorMessage || hasReports) && (
             <View style={[styles.metricGrid, { paddingHorizontal: pad }]}>
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
@@ -112,11 +133,11 @@ export default function BerandaMasyarakatScreen() {
 
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
-                  <Text style={styles.metricLabel}>Diproses</Text>
+                  <Text style={styles.metricLabel}>Sedang diproses</Text>
                   <View style={styles.warningIcon}><Text style={styles.warningIconText}>!</Text></View>
                 </View>
                 <Text style={styles.metricValue}>{activeCount}</Text>
-                <Text style={styles.metricHint}>Sedang ditangani petugas</Text>
+                <Text style={styles.metricHint}>Masih dalam penanganan</Text>
               </View>
 
               <View style={styles.metricCard}>
@@ -125,21 +146,61 @@ export default function BerandaMasyarakatScreen() {
                   <View style={styles.successIcon}><Text style={styles.successIconText}>✓</Text></View>
                 </View>
                 <Text style={styles.metricValue}>{resolvedCount}</Text>
-                <Text style={styles.metricHint}>{reports.length ? `${((resolvedCount / reports.length) * 100).toFixed(1).replace('.', ',')}% dari seluruh laporan` : 'Belum ada laporan selesai'}</Text>
+                <Text style={styles.metricHint}>{hasReports ? `${((resolvedCount / reports.length) * 100).toFixed(1).replace('.', ',')}% dari seluruh laporan` : 'Belum ada laporan selesai'}</Text>
               </View>
             </View>
+            )}
 
+            {!!errorMessage && (
+              <View style={[styles.errorBox, { marginHorizontal: pad }]} accessibilityRole="alert">
+                <Text style={styles.errorText}>{errorMessage}</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.retryButton}
+                  onPress={() => void loadDashboard()}
+                >
+                  <Text style={styles.retryText}>Coba lagi</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Buat laporan baru"
+              style={[styles.primaryButton, { marginHorizontal: pad }]}
+              onPress={() => router.push('/(masyarakat)/(tabs)/buat-laporan')}
+            >
+              <Text style={styles.primaryButtonPlus}>+</Text>
+              <Text style={styles.primaryButtonText}>Buat laporan baru</Text>
+            </TouchableOpacity>
+
+            {(!errorMessage || hasReports) && (
+            <>
             <View style={[styles.panel, { marginHorizontal: pad, padding: desktop ? 20 : 16 }]}>
               <View style={styles.panelHeader}>
                 <Text style={styles.panelTitle}>Laporan Terbaru</Text>
-                <TouchableOpacity onPress={() => router.push('/(masyarakat)/(tabs)/riwayat')}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Lihat semua riwayat laporan"
+                  onPress={() => router.push('/(masyarakat)/(tabs)/riwayat')}
+                >
                   <Text style={styles.panelLink}>Lihat semua →</Text>
                 </TouchableOpacity>
               </View>
               <Text style={styles.panelHint}>Laporan yang Anda kirim dan status penanganannya.</Text>
 
-              {reports.length === 0 ? (
-                <Text style={styles.emptyText}>Belum ada laporan. Mulai dengan membuat laporan pertama Anda.</Text>
+              {!hasReports ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>Belum ada laporan</Text>
+                  <Text style={styles.emptyText}>Mulai dengan membuat laporan pertama Anda agar petugas desa dapat menindaklanjuti.</Text>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={styles.emptyButton}
+                    onPress={() => router.push('/(masyarakat)/(tabs)/buat-laporan')}
+                  >
+                    <Text style={styles.emptyButtonText}>Buat laporan pertama</Text>
+                  </TouchableOpacity>
+                </View>
               ) : (
                 reports.slice(0, 4).map((report, index) => {
                   const category = Array.isArray(report.kategori) ? report.kategori[0]?.nama : report.kategori?.nama;
@@ -147,6 +208,7 @@ export default function BerandaMasyarakatScreen() {
                     <TouchableOpacity
                       key={report.id}
                       accessibilityRole="button"
+                      accessibilityLabel={`Buka laporan ${report.kode_laporan || 'tanpa kode'}`}
                       style={[styles.reportRow, index === 0 && styles.reportRowFirst]}
                       onPress={() => router.push({ pathname: '/(masyarakat)/detail/[id]', params: { id: report.id } })}
                     >
@@ -174,25 +236,29 @@ export default function BerandaMasyarakatScreen() {
 
             <View style={[styles.panel, { marginHorizontal: pad, padding: desktop ? 20 : 16 }]}>
               <Text style={styles.panelTitle}>Status Laporan</Text>
-              <Text style={styles.panelHint}>Pantau setiap tahap tindak lanjut laporan Anda.</Text>
-              <View style={styles.statusGrid}>
-                <StatusCard label="Menunggu verifikasi" value={pendingCount} tone="pending" />
-                <StatusCard label="Diproses" value={activeCount} tone="progress" />
-                <StatusCard label="Selesai" value={resolvedCount} tone="done" />
-                <StatusCard label="Ditolak" value={rejectedCount} tone="rejected" />
+              <Text style={styles.panelHint}>Ringkasan laporan berdasarkan tahap penanganan.</Text>
+              <View style={styles.statusRows}>
+                <StatusRow label="Menunggu verifikasi" value={pendingCount} tone="pending" />
+                <StatusRow label="Sedang diproses" value={activeCount} tone="progress" />
+                <StatusRow label="Selesai" value={resolvedCount} tone="done" />
+                <StatusRow label="Ditolak" value={rejectedCount} tone="rejected" last />
               </View>
             </View>
 
             <View style={[styles.panel, { marginHorizontal: pad, padding: desktop ? 20 : 16 }]}>
               <View style={styles.panelHeader}>
                 <Text style={styles.panelTitle}>RAB Terbaru</Text>
-                <TouchableOpacity onPress={() => router.push('/(masyarakat)/(tabs)/rab')}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Lihat semua RAB"
+                  onPress={() => router.push('/(masyarakat)/(tabs)/rab')}
+                >
                   <Text style={styles.panelLink}>Lihat RAB →</Text>
                 </TouchableOpacity>
               </View>
               <Text style={styles.panelHint}>Rencana anggaran biaya yang diterbitkan untuk warga.</Text>
               {latestRab ? (
-                <View style={styles.rabCard}>
+                <View style={styles.rabSummary}>
                   <Text style={styles.rabNumber}>#{latestRab.nomor_rab}</Text>
                   <Text style={styles.rabTitle}>{latestRab.judul}</Text>
                   <Text style={styles.rabAmount}>{formatRupiah(latestRab.total_anggaran)}</Text>
@@ -202,15 +268,9 @@ export default function BerandaMasyarakatScreen() {
               )}
             </View>
 
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[styles.primaryButton, { marginHorizontal: pad }]}
-              onPress={() => router.push('/(masyarakat)/(tabs)/buat-laporan')}
-            >
-              <Text style={styles.primaryButtonText}>Buat laporan baru</Text>
-            </TouchableOpacity>
-
             <MasyarakatPageFooter note="Angka berasal dari laporan warga Anda." />
+            </>
+            )}
           </>
         )}
       </ScrollView>
@@ -218,18 +278,23 @@ export default function BerandaMasyarakatScreen() {
   );
 }
 
-function StatusCard({ label, value, tone }: { label: string; value: number; tone: 'pending' | 'progress' | 'done' | 'rejected' }) {
+function StatusRow({
+  label,
+  value,
+  tone,
+  last,
+}: {
+  label: string;
+  value: number;
+  tone: 'pending' | 'progress' | 'done' | 'rejected';
+  last?: boolean;
+}) {
   const dot = { pending: '#C6AA65', progress: '#4C8FC0', done: '#75A98F', rejected: '#C47C7D' }[tone];
   return (
-    <View style={styles.statusCard}>
-      <View style={styles.statusLabelRow}>
-        <View style={[styles.statusDot, { backgroundColor: dot }]} />
-        <Text style={styles.statusCardLabel}>{label}</Text>
-      </View>
-      <View style={styles.statusCountRow}>
-        <Text style={styles.statusCardValue}>{value}</Text>
-        <Text style={styles.statusUnit}>laporan</Text>
-      </View>
+    <View style={[styles.statusRow, last && styles.statusRowLast]}>
+      <View style={[styles.statusDot, { backgroundColor: dot }]} />
+      <Text style={styles.statusLabel}>{label}</Text>
+      <Text style={styles.statusValue}>{value} laporan</Text>
     </View>
   );
 }
@@ -240,57 +305,75 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingBottom: 24, backgroundColor: 'transparent' },
 
   loadingBox: { alignItems: 'center', padding: 32 },
-  muted: { color: '#64748B', marginTop: 10, textAlign: 'center', fontSize: 12 },
+  muted: { color: C.muted, marginTop: 10, textAlign: 'center', fontSize: 12 },
 
   metricGrid: { paddingTop: 22, flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
   metricCard: { flexGrow: 1, flexBasis: 150, minHeight: 138, backgroundColor: C.surface, padding: 16, borderRadius: CITIZEN_RADIUS.card, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
   metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  metricLabel: { color: '#5C747E', fontSize: 13, fontWeight: '500' },
+  metricLabel: { color: C.muted, fontSize: 13, fontWeight: '500' },
   metricIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#E4F1F9', justifyContent: 'center', alignItems: 'center' },
   metricIconText: { color: '#1E7BA8', fontSize: 20 },
   warningIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#FBF1DF', justifyContent: 'center', alignItems: 'center' },
   warningIconText: { color: '#A86A13', fontWeight: '900', fontSize: 18 },
   successIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#E8F3ED', justifyContent: 'center', alignItems: 'center' },
   successIconText: { color: '#17805D', fontWeight: '900', fontSize: 18 },
-  metricValue: { color: '#1B3430', fontSize: 32, fontWeight: '800', marginTop: 1 },
-  metricHint: { color: '#6E828C', fontSize: 11, marginTop: 'auto', paddingTop: 12 },
+  metricValue: { color: C.text, fontSize: 32, fontWeight: '800', marginTop: 1 },
+  metricHint: { color: C.muted, fontSize: 11, marginTop: 'auto', paddingTop: 12 },
+
+  primaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: C.black,
+    marginTop: 18,
+    padding: 15,
+    borderRadius: CITIZEN_RADIUS.pill,
+    minHeight: 50,
+  },
+  primaryButtonPlus: { color: C.white, fontSize: 20, fontWeight: '700', marginTop: -2 },
+  primaryButtonText: { color: C.white, fontWeight: '700', fontSize: 14 },
+
+  errorBox: { marginTop: 16, backgroundColor: C.dangerSoft, borderWidth: 1, borderColor: '#F2C9CF', borderRadius: CITIZEN_RADIUS.inner, padding: 14 },
+  errorText: { color: C.danger, fontSize: 13, lineHeight: 20 },
+  retryButton: { alignSelf: 'flex-start', backgroundColor: C.danger, borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 16, paddingVertical: 9, marginTop: 10 },
+  retryText: { color: C.white, fontWeight: '700', fontSize: 12 },
 
   panel: { backgroundColor: C.surface, marginTop: 18, padding: 18, borderRadius: CITIZEN_RADIUS.card, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
   panelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
-  panelTitle: { color: '#1B3430', fontSize: 17, fontWeight: '800' },
-  panelLink: { color: '#1E7BA8', fontSize: 12, fontWeight: '700' },
-  panelHint: { color: '#6E828C', fontSize: 12, marginTop: 5, marginBottom: 6, lineHeight: 18 },
-  emptyText: { color: '#6E828C', fontSize: 13, lineHeight: 20, marginTop: 12 },
+  panelTitle: { color: C.text, fontSize: 17, fontWeight: '800' },
+  panelLink: { color: C.primaryStrong, fontSize: 12, fontWeight: '700' },
+  panelHint: { color: C.muted, fontSize: 12, marginTop: 5, marginBottom: 6, lineHeight: 18 },
+  emptyState: { paddingTop: 8, paddingBottom: 4 },
+  emptyTitle: { color: C.text, fontSize: 15, fontWeight: '800' },
+  emptyText: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 6 },
+  emptyButton: { alignSelf: 'flex-start', backgroundColor: C.black, borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 18, paddingVertical: 11, marginTop: 14 },
+  emptyButtonText: { color: C.white, fontSize: 12, fontWeight: '700' },
 
   reportRow: { paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.cardBorderSoft },
   reportRowFirst: { borderTopWidth: 0, marginTop: 6 },
   reportCopy: { minWidth: 0 },
   reportBottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8, flexWrap: 'wrap' },
-  reportMeta: { color: '#5C747E', fontSize: 11, flexShrink: 1 },
-  reportDescription: { color: '#1E293B', fontSize: 14, fontWeight: '700', marginTop: 6, lineHeight: 21 },
-  reportDate: { color: '#6E828C', fontSize: 11 },
+  reportMeta: { color: C.mutedLight, fontSize: 11, flexShrink: 1 },
+  reportDescription: { color: C.text, fontSize: 14, fontWeight: '700', marginTop: 6, lineHeight: 21 },
+  reportDate: { color: C.muted, fontSize: 11 },
   reportTrailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-  statusPill: { overflow: 'hidden', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6, fontSize: 10, fontWeight: '700' },
+  statusPill: { overflow: 'hidden', borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 11, paddingVertical: 6, fontSize: 10, fontWeight: '700' },
   pillProgress: { color: '#1E6A96', backgroundColor: '#E1F0FA' },
   pillPending: { color: '#8A6100', backgroundColor: '#FFF2D5' },
   pillDone: { color: '#08745C', backgroundColor: '#DDF5EC' },
   pillRejected: { color: '#A33A3F', backgroundColor: '#FBECEC' },
-  chevron: { color: '#5C747E', fontSize: 18 },
+  chevron: { color: C.mutedLight, fontSize: 18 },
 
-  statusGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
-  statusCard: { flexGrow: 1, flexBasis: 150, minHeight: 100, padding: 15, borderRadius: CITIZEN_RADIUS.inner, backgroundColor: C.surfaceMuted },
-  statusLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  statusRows: { marginTop: 8 },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: C.cardBorderSoft },
+  statusRowLast: { borderBottomWidth: 0 },
   statusDot: { width: 7, height: 7, borderRadius: 4 },
-  statusCardLabel: { color: '#243B39', fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  statusCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 9, marginTop: 13 },
-  statusCardValue: { color: '#1B3430', fontSize: 26, fontWeight: '800' },
-  statusUnit: { color: '#7A8B86', fontSize: 10 },
+  statusLabel: { flex: 1, minWidth: 0, color: C.textBody, fontSize: 13, fontWeight: '600' },
+  statusValue: { color: C.text, fontSize: 12, fontWeight: '800' },
 
-  rabCard: { marginTop: 10, padding: 15, borderRadius: CITIZEN_RADIUS.inner, backgroundColor: C.surfaceMuted },
-  rabNumber: { color: '#1E7BA8', fontSize: 11, fontWeight: '700' },
-  rabTitle: { color: '#1E293B', fontSize: 15, fontWeight: '700', marginTop: 6, lineHeight: 21 },
-  rabAmount: { color: '#1B3430', fontSize: 20, fontWeight: '800', marginTop: 8 },
-
-  primaryButton: { backgroundColor: '#0B0F14', marginTop: 18, padding: 15, borderRadius: CITIZEN_RADIUS.field, alignItems: 'center', minHeight: 50, justifyContent: 'center' },
-  primaryButtonText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  rabSummary: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: C.cardBorderSoft },
+  rabNumber: { color: C.primaryStrong, fontSize: 11, fontWeight: '700' },
+  rabTitle: { color: C.text, fontSize: 15, fontWeight: '700', marginTop: 6, lineHeight: 21 },
+  rabAmount: { color: C.text, fontSize: 20, fontWeight: '800', marginTop: 8 },
 });

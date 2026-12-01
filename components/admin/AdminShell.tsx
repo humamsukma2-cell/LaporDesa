@@ -3,6 +3,7 @@ import { Modal, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
+import { CollapsibleHeader } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C, ADMIN_RADIUS as R } from '@/lib/theme';
 
 export type AdminSection = 'dashboard' | 'daftar-laporan';
@@ -117,7 +118,7 @@ export function AdminShell({ section, label, header, children }: AdminShellProps
           )}
 
           <View style={styles.body}>
-            {header}
+            {header ? <CollapsibleHeader measureKey={pathname}>{header}</CollapsibleHeader> : null}
             {children}
           </View>
         </View>

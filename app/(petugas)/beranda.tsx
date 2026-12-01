@@ -1,9 +1,27 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { categoryName, describeError, formatDateTime, statusMeta } from '@/lib/laporan-ui';
+import {
+  PetugasPageFooter,
+  PetugasPageHeader,
+  PetugasSectionTitle,
+  PetugasShell,
+  PetugasStatCard,
+} from '@/components/PetugasShell';
+import { PETUGAS_COLORS as C, PETUGAS_RADIUS as R } from '@/lib/petugas-theme';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import type { StatusLaporanType } from '@/types';
 
 type TaskItem = {
@@ -18,16 +36,32 @@ type TaskItem = {
 
 const ACTIVE: StatusLaporanType[] = ['assigned', 'in_progress'];
 
+function greetingForHour(hour: number) {
+  if (hour < 11) return 'Selamat pagi';
+  if (hour < 15) return 'Selamat siang';
+  if (hour < 19) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+function firstName(name?: string | null) {
+  const first = (name ?? '').trim().split(/\s+/)[0];
+  return first || 'Petugas';
+}
+
 export default function BerandaPetugasScreen() {
   const router = useRouter();
-  const { profile, signOut } = useAuth();
+  const onHeaderScroll = useHeaderScroll();
+  const { profile } = useAuth();
+  const { width } = useWindowDimensions();
+  const wide = width >= 768;
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   const loadTasks = useCallback(async (isRefresh = false) => {
-    if (isRefresh) setRefreshing(true); else setLoading(true);
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
     setErrorMessage('');
     try {
       const { data, error } = await supabase
@@ -49,111 +83,358 @@ export default function BerandaPetugasScreen() {
 
   const activeTasks = useMemo(() => tasks.filter((task) => ACTIVE.includes(task.status)), [tasks]);
   const finishedTasks = useMemo(() => tasks.filter((task) => task.status === 'resolved'), [tasks]);
+  const inProgressCount = useMemo(
+    () => tasks.filter((task) => task.status === 'in_progress').length,
+    [tasks]
+  );
 
-  async function handleSignOut() {
-    try {
-      await signOut();
-      router.replace('/(auth)/login');
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  }
-
-  const renderTask = ({ item }: { item: TaskItem }) => {
-    const status = statusMeta(item.status);
-    return (
-      <TouchableOpacity
-        style={styles.card}
-        accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/(petugas)/detail/[id]', params: { id: item.id } })}
-      >
-        <View style={styles.cardTop}>
-          <Text style={styles.code}>{item.kode_laporan || 'Tugas'}</Text>
-          <Text style={[styles.statusBadge, { color: status.color, backgroundColor: status.background }]}>{status.label}</Text>
-        </View>
-        <Text style={styles.category}>{categoryName(item.kategori)}</Text>
-        <Text style={styles.description} numberOfLines={2}>{item.deskripsi}</Text>
-        <Text style={styles.meta}>Patokan: {item.patokan_lokasi}</Text>
-        <View style={styles.cardBottom}>
-          <Text style={styles.meta}>{formatDateTime(item.created_at)}</Text>
-          <Text style={styles.detailLink}>Buka tugas ›</Text>
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  const data = useMemo(() => [
-    ...activeTasks.map((task) => ({ ...task, __section: 'active' as const })),
-    ...finishedTasks.map((task) => ({ ...task, __section: 'finished' as const })),
-  ], [activeTasks, finishedTasks]);
+  const today = useMemo(() => {
+    const now = new Date();
+    const date = new Intl.DateTimeFormat('id-ID', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(now);
+    return `${greetingForHour(now.getHours())} · ${date}`;
+  }, []);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.greeting}>Petugas Lapangan</Text>
-        <Text style={styles.name}>{profile?.nama ?? 'Petugas'}</Text>
-        <Text style={styles.headerHint}>{activeTasks.length} tugas aktif · {finishedTasks.length} selesai</Text>
-      </View>
-
-      {loading ? (
-        <View style={styles.center}><ActivityIndicator size="large" color="#1976D2" /><Text style={styles.muted}>Memuat tugas…</Text></View>
-      ) : errorMessage ? (
-        <View style={styles.center}>
-          <Text style={styles.errorTitle}>Tugas belum dapat dimuat</Text>
-          <Text style={styles.errorText}>{errorMessage}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => void loadTasks()}><Text style={styles.retryText}>Coba lagi</Text></TouchableOpacity>
-        </View>
-      ) : data.length === 0 ? (
-        <View style={styles.center}><Text style={styles.emptyTitle}>Belum ada tugas</Text><Text style={styles.muted}>Tugas yang diberikan admin akan muncul di sini.</Text></View>
-      ) : (
-        <FlatList
-          data={data}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <View>
-              {item.__section === 'active' && activeTasks[0]?.id === item.id && <Text style={styles.sectionTitle}>Tugas aktif</Text>}
-              {item.__section === 'finished' && finishedTasks[0]?.id === item.id && <Text style={styles.sectionTitle}>Selesai</Text>}
-              {renderTask({ item })}
+    <PetugasShell
+      section="tugas"
+      header={(
+        <PetugasPageHeader
+          eyebrow="TUGAS LAPANGAN"
+          title={`Halo, ${firstName(profile?.nama)}`}
+          subtitle="Berikut daftar tugas yang perlu Anda tangani hari ini. Perbarui status agar warga dapat memantau progres."
+          note={today}
+          accessory={(
+            <View style={styles.heroBadge}>
+              <View style={styles.heroBadgeDot} />
+              <Text style={styles.heroBadgeText}>{activeTasks.length} aktif</Text>
             </View>
           )}
-          style={styles.listContainer}
-          contentContainerStyle={styles.list}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadTasks(true)} tintColor="#1976D2" />}
         />
       )}
+    >
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        onScroll={onHeaderScroll}
+        scrollEventThrottle={16}
+        refreshControl={(
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void loadTasks(true)}
+            tintColor={C.primary}
+            colors={[C.primary]}
+          />
+        )}
+      >
+        <View style={styles.statsRow}>
+          <PetugasStatCard
+            label="Tugas aktif"
+            value={activeTasks.length}
+            caption="Perlu ditangani"
+            tone="primary"
+          />
+          <PetugasStatCard
+            label="Dikerjakan"
+            value={inProgressCount}
+            caption="Sedang berjalan"
+            tone="accent"
+          />
+          <PetugasStatCard
+            label="Selesai"
+            value={finishedTasks.length}
+            caption="Tuntas"
+            tone="success"
+          />
+        </View>
 
-      <TouchableOpacity style={styles.logoutButton} onPress={() => void handleSignOut()}>
-        <Text style={styles.logoutButtonText}>Keluar</Text>
-      </TouchableOpacity>
-    </View>
+        <PetugasSectionTitle
+          title="Tugas aktif"
+          hint="Tugas yang ditugaskan kepada Anda"
+          action={<Text style={styles.sectionCount}>{activeTasks.length} tugas</Text>}
+        />
+
+        {loading ? (
+          <View style={styles.statePanel}>
+            <ActivityIndicator size="large" color={C.primary} />
+            <Text style={styles.stateText}>Memuat tugas…</Text>
+          </View>
+        ) : errorMessage ? (
+          <View style={styles.statePanel}>
+            <View style={styles.stateMarkError}>
+              <Text style={styles.stateMarkErrorText}>!</Text>
+            </View>
+            <Text style={styles.stateTitle}>Tugas belum dapat dimuat</Text>
+            <Text style={styles.stateText}>{errorMessage}</Text>
+            <TouchableOpacity
+              style={styles.retryButton}
+              onPress={() => void loadTasks()}
+              accessibilityRole="button"
+            >
+              <Text style={styles.retryText}>Coba lagi</Text>
+            </TouchableOpacity>
+          </View>
+        ) : activeTasks.length === 0 ? (
+          <View style={styles.statePanel}>
+            <View style={styles.emptyIllustration}>
+              <View style={styles.emptyCircleLarge} />
+              <View style={styles.emptyCircleSmall} />
+              <View style={styles.emptyCheck}>
+                <Text style={styles.emptyCheckText}>✓</Text>
+              </View>
+            </View>
+            <Text style={styles.stateTitle}>Tidak ada tugas aktif</Text>
+            <Text style={styles.stateText}>
+              Tugas baru dari admin desa akan muncul di sini. Tarik ke bawah untuk memuat ulang.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.taskGrid}>
+            {activeTasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                wide={wide}
+                onPress={() => router.push({ pathname: '/(petugas)/detail/[id]', params: { id: task.id } })}
+              />
+            ))}
+          </View>
+        )}
+
+        {!loading && !errorMessage && finishedTasks.length > 0 && (
+          <>
+            <PetugasSectionTitle
+              title="Riwayat selesai"
+              hint="Tugas yang telah Anda tuntaskan"
+              action={<Text style={styles.sectionCount}>{finishedTasks.length} tugas</Text>}
+            />
+            <View style={styles.taskGrid}>
+              {finishedTasks.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  wide={wide}
+                  onPress={() => router.push({ pathname: '/(petugas)/detail/[id]', params: { id: task.id } })}
+                />
+              ))}
+            </View>
+          </>
+        )}
+
+        <PetugasPageFooter />
+      </ScrollView>
+    </PetugasShell>
+  );
+}
+
+function TaskCard({
+  task,
+  wide,
+  onPress,
+}: {
+  task: TaskItem;
+  wide: boolean;
+  onPress: () => void;
+}) {
+  const status = statusMeta(task.status);
+
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={`Buka tugas ${task.kode_laporan || ''}`}
+      style={[styles.taskCard, wide && styles.taskCardWide]}
+      onPress={onPress}
+      activeOpacity={0.86}
+    >
+      <View style={[styles.taskAccent, { backgroundColor: status.color }]} />
+      <View style={styles.taskBody}>
+        <View style={styles.taskTop}>
+          <Text style={styles.taskCode} numberOfLines={1}>{task.kode_laporan || 'Tugas'}</Text>
+          <View style={[styles.statusBadge, { backgroundColor: status.background }]}>
+            <Text style={[styles.statusBadgeText, { color: status.color }]}>{status.label}</Text>
+          </View>
+        </View>
+
+        <Text style={styles.taskCategory}>{categoryName(task.kategori)}</Text>
+        <Text style={styles.taskDescription} numberOfLines={2}>{task.deskripsi}</Text>
+
+        <View style={styles.locationRow}>
+          <View style={styles.pin}>
+            <View style={styles.pinDot} />
+          </View>
+          <Text style={styles.locationText} numberOfLines={1}>
+            {task.patokan_lokasi || 'Lokasi tidak dicantumkan'}
+          </Text>
+        </View>
+
+        <View style={styles.taskDivider} />
+
+        <View style={styles.taskFooter}>
+          <Text style={styles.taskDate}>{formatDateTime(task.created_at)}</Text>
+          <View style={styles.taskCta}>
+            <Text style={styles.taskCtaText}>Buka tugas</Text>
+            <Text style={styles.taskCtaArrow}>›</Text>
+          </View>
+        </View>
+      </View>
+    </TouchableOpacity>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F4F7FB' },
-  header: { backgroundColor: '#1259A7', padding: 22, paddingTop: 28 },
-  greeting: { color: '#DBEAFE', fontSize: 14 },
-  name: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 4 },
-  headerHint: { color: '#BFDBFE', fontSize: 13, marginTop: 8 },
-  list: { padding: 14, gap: 12, paddingBottom: 24 },
-  listContainer: { flex: 1 },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 28 },
-  muted: { color: '#64748B', fontSize: 14, textAlign: 'center', marginTop: 8, lineHeight: 21 },
-  errorTitle: { color: '#1E293B', fontSize: 18, fontWeight: '700', marginBottom: 8 },
-  errorText: { color: '#B91C1C', textAlign: 'center', lineHeight: 21 },
-  emptyTitle: { color: '#1E293B', fontSize: 19, fontWeight: '700' },
-  retryButton: { backgroundColor: '#1976D2', paddingHorizontal: 18, paddingVertical: 12, borderRadius: 9, marginTop: 16 },
-  retryText: { color: '#fff', fontWeight: '700' },
-  sectionTitle: { color: '#1E293B', fontSize: 15, fontWeight: '800', marginBottom: 8, marginTop: 6 },
-  card: { backgroundColor: '#fff', borderRadius: 12, padding: 15, borderWidth: 1, borderColor: '#E2E8F0' },
-  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
-  code: { color: '#1E293B', fontSize: 14, fontWeight: '800', flex: 1 },
-  statusBadge: { fontSize: 11, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 12, overflow: 'hidden' },
-  category: { color: '#1976D2', fontWeight: '700', marginTop: 10 },
-  description: { color: '#334155', fontSize: 14, lineHeight: 20, marginTop: 6 },
-  meta: { color: '#64748B', fontSize: 12, marginTop: 7 },
-  cardBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, gap: 8 },
-  detailLink: { color: '#1259A7', fontWeight: '700', fontSize: 13 },
-  logoutButton: { margin: 14, padding: 14, borderRadius: 10, borderWidth: 1, borderColor: '#F44336', alignItems: 'center', backgroundColor: '#fff' },
-  logoutButtonText: { color: '#C62828', fontWeight: '700' },
+  scroll: { flex: 1 },
+  scrollContent: { paddingBottom: 8 },
+
+  heroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+    borderRadius: R.pill,
+    borderWidth: 1,
+    borderColor: C.primaryLine,
+    backgroundColor: C.primarySoft,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  heroBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.primary },
+  heroBadgeText: { color: C.primaryDark, fontSize: 10.5, fontWeight: '800' },
+
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+
+  sectionCount: {
+    color: C.textMuted,
+    fontSize: 10.5,
+    fontWeight: '700',
+    borderRadius: R.pill,
+    backgroundColor: C.surfaceSoft,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    overflow: 'hidden',
+  },
+
+  taskGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  taskCard: {
+    flexBasis: '100%',
+    backgroundColor: C.surface,
+    borderRadius: R.lg,
+    borderWidth: 1,
+    borderColor: C.border,
+    overflow: 'hidden',
+    flexDirection: 'row',
+  },
+  taskCardWide: { flexBasis: '48%' },
+  taskAccent: { width: 4 },
+  taskBody: { flex: 1, minWidth: 0, padding: 15 },
+  taskTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  taskCode: { flex: 1, minWidth: 0, color: C.textStrong, fontSize: 12.5, fontWeight: '800' },
+  statusBadge: { borderRadius: R.pill, paddingHorizontal: 9, paddingVertical: 4 },
+  statusBadgeText: { fontSize: 9.5, fontWeight: '800' },
+  taskCategory: {
+    color: C.primaryDark,
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    marginTop: 11,
+  },
+  taskDescription: { color: C.textBody, fontSize: 13, lineHeight: 19, marginTop: 5 },
+  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 11 },
+  pin: {
+    width: 15,
+    height: 15,
+    borderRadius: 5,
+    backgroundColor: C.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pinDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.primary },
+  locationText: { flex: 1, minWidth: 0, color: C.textMuted, fontSize: 11 },
+  taskDivider: { height: 1, backgroundColor: C.borderSoft, marginTop: 12 },
+  taskFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 10,
+  },
+  taskDate: { flex: 1, minWidth: 0, color: C.textMuted, fontSize: 10 },
+  taskCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: C.primarySoft,
+    borderRadius: R.pill,
+    paddingLeft: 10,
+    paddingRight: 7,
+    paddingVertical: 5,
+  },
+  taskCtaText: { color: C.primaryDark, fontSize: 10, fontWeight: '800' },
+  taskCtaArrow: { color: C.primaryDark, fontSize: 15, fontWeight: '800', marginTop: -1 },
+
+  statePanel: {
+    backgroundColor: C.surface,
+    borderRadius: R.lg,
+    borderWidth: 1,
+    borderColor: C.borderSoft,
+    padding: 28,
+    minHeight: 220,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: C.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  stateTitle: { color: C.textStrong, fontSize: 16, fontWeight: '900', marginTop: 12, textAlign: 'center' },
+  stateText: { color: C.textMuted, fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 7, maxWidth: 420 },
+  stateMarkError: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: C.dangerSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stateMarkErrorText: { color: C.danger, fontSize: 21, fontWeight: '900' },
+  retryButton: {
+    backgroundColor: C.primary,
+    borderRadius: R.pill,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginTop: 16,
+  },
+  retryText: { color: C.white, fontSize: 12, fontWeight: '800' },
+
+  emptyIllustration: { width: 76, height: 62, alignItems: 'center', justifyContent: 'center' },
+  emptyCircleLarge: {
+    position: 'absolute',
+    width: 62,
+    height: 62,
+    borderRadius: 31,
+    backgroundColor: C.primarySoft,
+  },
+  emptyCircleSmall: {
+    position: 'absolute',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    right: 0,
+    top: 0,
+    backgroundColor: C.accentSoft,
+  },
+  emptyCheck: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: C.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyCheckText: { color: C.white, fontSize: 16, fontWeight: '900' },
 });

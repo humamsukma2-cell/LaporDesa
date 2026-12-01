@@ -16,6 +16,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C } from '@/lib/theme';
 import {
   DEFAULT_KONFIGURASI_PRIORITAS,
@@ -85,6 +86,7 @@ const CRITERIA: { key: keyof Criteria; label: string; weightKey: keyof Konfigura
 ];
 
 export default function DetailLaporanAdminScreen() {
+  const onHeaderScroll = useHeaderScroll();
   const { id: rawId } = useLocalSearchParams<{ id: string | string[] }>();
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const router = useRouter();
@@ -396,7 +398,7 @@ export default function DetailLaporanAdminScreen() {
           />
         )}
       >
-      <ScrollView style={styles.container} contentContainerStyle={[styles.content, desktop && styles.contentDesktop]} keyboardShouldPersistTaps="handled">
+      <ScrollView style={styles.container} contentContainerStyle={[styles.content, desktop && styles.contentDesktop]} keyboardShouldPersistTaps="handled" onScroll={onHeaderScroll} scrollEventThrottle={16}>
         {!!errorMessage && <View style={styles.inlineError}><Text style={styles.errorText}>{errorMessage}</Text></View>}
         {!!successMessage && <View style={styles.successBox}><Text style={styles.successText}>{successMessage}</Text></View>}
 

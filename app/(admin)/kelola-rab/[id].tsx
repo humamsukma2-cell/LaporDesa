@@ -6,11 +6,13 @@ import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { AdminPageFooter, AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C } from '@/lib/theme';
 import { describeError, formatDateTime } from '@/lib/laporan-ui';
 import { fetchRabForAdmin, formatRupiah, RAB_BUCKET, type RabForAdmin } from '@/lib/rab';
 
 export default function KelolaRabAdminScreen() {
+  const onHeaderScroll = useHeaderScroll();
   const { id: rawId } = useLocalSearchParams<{ id: string | string[] }>();
   const laporanId = Array.isArray(rawId) ? rawId[0] : rawId;
   const router = useRouter();
@@ -361,7 +363,7 @@ export default function KelolaRabAdminScreen() {
           />
         )}
       >
-      <ScrollView style={styles.container} contentContainerStyle={[styles.content, desktop && styles.contentDesktop]} keyboardShouldPersistTaps="handled">
+      <ScrollView style={styles.container} contentContainerStyle={[styles.content, desktop && styles.contentDesktop]} keyboardShouldPersistTaps="handled" onScroll={onHeaderScroll} scrollEventThrottle={16}>
         {!!error && <View style={styles.errorBox}><Text style={styles.error}>{error}</Text></View>}
         {!!notice && <View style={styles.successBox}><Text style={styles.success}>{notice}</Text></View>}
 

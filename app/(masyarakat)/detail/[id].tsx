@@ -1,9 +1,9 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Image, Linking, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
-import { priorityMeta, describeError } from '@/lib/laporan-ui';
+import { priorityMeta } from '@/lib/laporan-ui';
 import { fetchPublishedRab, type RabWithVersion } from '@/lib/rab';
 import { RabPanel } from '@/components/RabPanel';
 import type { StatusLaporanType, TingkatType } from '@/types';
@@ -35,7 +35,30 @@ const STATUS: Record<StatusLaporanType, string> = {
   assigned: 'Ditugaskan', in_progress: 'Sedang ditangani', resolved: 'Selesai', rejected: 'Ditolak',
 };
 const URGENCY: Record<TingkatType, string> = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi', sangat_tinggi: 'Sangat tinggi' };
+const STATUS_TONE: Record<StatusLaporanType, { color: string; bg: string }> = {
+  pending: { color: '#8A6100', bg: '#FFF2D5' },
+  needs_information: { color: '#6B46C1', bg: '#EFE7FF' },
+  verified: { color: '#1E6A96', bg: '#E1F0FA' },
+  assigned: { color: '#1E6A96', bg: '#E1F0FA' },
+  in_progress: { color: '#A85A0E', bg: '#FFEBD8' },
+  resolved: { color: '#08745C', bg: '#DDF5EC' },
+  rejected: { color: '#A33A3F', bg: '#FBECEC' },
+};
+const PROGRESS_STAGES: { label: string; value: string }[] = [
+  { label: 'Dikirim', value: 'pending' },
+  { label: 'Diverifikasi', value: 'verified' },
+  { label: 'Ditangani', value: 'in_progress' },
+  { label: 'Selesai', value: 'resolved' },
+];
 const BUCKET = 'foto-laporan';
+
+function progressIndex(status: StatusLaporanType) {
+  if (status === 'pending' || status === 'needs_information') return 0;
+  if (status === 'verified' || status === 'assigned') return 1;
+  if (status === 'in_progress') return 2;
+  if (status === 'resolved') return 3;
+  return -1;
+}
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -61,15 +84,18 @@ export default function DetailLaporanScreen() {
   const [infoError, setInfoError] = useState('');
   const [infoSuccess, setInfoSuccess] = useState('');
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  const loadDetail = useCallback(async () => {
+  const loadDetail = useCallback(async (refresh = false) => {
     if (!id || !session?.user.id) {
       setErrorMessage('Laporan atau sesi pengguna tidak tersedia.');
       setLoading(false);
+      setRefreshing(false);
       return;
     }
-    setLoading(true);
+    if (refresh) setRefreshing(true);
+    else setLoading(true);
     setErrorMessage('');
     try {
       const { data: reportData, error: reportError } = await supabase
@@ -82,6 +108,7 @@ export default function DetailLaporanScreen() {
       if (!reportData) {
         setErrorMessage('Laporan tidak ditemukan atau Anda tidak memiliki akses ke laporan ini.');
         setLoading(false);
+        setRefreshing(false);
         return;
       }
       const { data: historyData, error: historyError } = await supabase
@@ -137,9 +164,10 @@ export default function DetailLaporanScreen() {
       setInfoRequests((infoData ?? []) as InfoRequest[]);
     } catch (error) {
       console.error('[DetailLaporan] Failed to load report detail:', error);
-      setErrorMessage(error instanceof Error ? error.message : 'Gagal memuat detail laporan.');
+      setErrorMessage('Detail laporan belum dapat dimuat. Periksa koneksi internet lalu coba lagi.');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [id, session?.user.id]);
 
@@ -166,10 +194,10 @@ export default function DetailLaporanScreen() {
         return next;
       });
       setInfoSuccess('Jawaban berhasil dikirim. Laporan kembali menunggu verifikasi admin.');
-      await loadDetail();
+      await loadDetail(true);
     } catch (error) {
       console.error('[DetailLaporan] Failed to answer information request:', error);
-      setInfoError(describeError(error));
+      setInfoError('Jawaban belum dapat dikirim. Periksa koneksi internet lalu coba lagi.');
     } finally {
       setSubmittingAnswerId('');
     }
@@ -187,14 +215,37 @@ export default function DetailLaporanScreen() {
     }
   }
 
-  if (loading) return <View style={styles.center}><ActivityIndicator size="large" color={C.primaryStrong} /><Text style={styles.muted}>Memuat detail laporan…</Text></View>;
+  if (loading && !refreshing) return <View style={styles.center}><ActivityIndicator size="large" color={C.primaryStrong} /><Text style={styles.muted}>Memuat detail laporan…</Text></View>;
   if (errorMessage && !report) return <View style={styles.center}><Text style={styles.errorTitle}>Detail belum dapat ditampilkan</Text><Text style={styles.errorText}>{errorMessage}</Text><TouchableOpacity style={styles.button} onPress={() => void loadDetail()}><Text style={styles.buttonText}>Coba lagi</Text></TouchableOpacity><TouchableOpacity onPress={() => router.back()}><Text style={styles.backLink}>Kembali</Text></TouchableOpacity></View>;
   if (!report) return null;
 
+  const categoryName = (Array.isArray(report.kategori) ? report.kategori[0]?.nama : report.kategori?.nama) ?? null;
+  const statusTone = STATUS_TONE[report.status];
+
   return (
-    <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingHorizontal: desktop ? 40 : 16 }]}>
-      <View style={[styles.pageHeading, !desktop && styles.pageHeadingMobile]}><TouchableOpacity onPress={() => router.back()}><Text style={styles.backLink}>← Kembali ke Riwayat</Text></TouchableOpacity><Text style={styles.reportMeta}>Portal warga / Detail Laporan</Text><Text style={[styles.code, !desktop && styles.codeMobile]}>{report.deskripsi.split(/[.!?]/)[0].slice(0, 70) || report.kode_laporan}</Text><Text style={styles.reportMeta}>{report.kode_laporan} · {formatDate(report.created_at)}</Text></View>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={[styles.content, { paddingHorizontal: desktop ? 40 : 16 }]}
+      refreshControl={(
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => void loadDetail(true)}
+          tintColor={C.primaryStrong}
+          colors={[C.primaryStrong]}
+        />
+      )}
+    >
+      <View style={[styles.pageHeading, !desktop && styles.pageHeadingMobile]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Kembali" onPress={() => router.back()}>
+          <Text style={styles.backLink}>← Kembali</Text>
+        </TouchableOpacity>
+        <Text style={styles.reportMeta}>Portal warga / Detail Laporan</Text>
+        <Text style={[styles.code, !desktop && styles.codeMobile]}>{categoryName ?? 'Detail Laporan'}</Text>
+        <Text style={styles.reportMeta}>{report.kode_laporan} · {formatDate(report.created_at)}</Text>
+      </View>
       {!!errorMessage && <View style={styles.inlineError}><Text style={styles.errorText}>{errorMessage}</Text></View>}
+
+      {!twoColumn && <StatusSummary status={report.status} />}
 
       <View style={[styles.detailColumns, !twoColumn && styles.detailColumnsMobile]}>
         <View style={[styles.detailMainPanel, { padding: desktop ? 20 : 16 }, twoColumn && styles.detailMainPanelWide]}>
@@ -215,10 +266,21 @@ export default function DetailLaporanScreen() {
           ))}
         </View>
         <View style={[styles.detailSide, twoColumn && styles.detailSideWide]}>
-          <View style={[styles.sidePanel, { padding: desktop ? 18 : 16 }]}><Text style={styles.sectionTitleCompact}>Status laporan</Text><Text style={styles.statusPill}>{STATUS[report.status] ?? report.status}</Text>{report.status === 'needs_information' && <Text style={styles.warningText}>Admin meminta informasi tambahan. Lengkapi jawaban di bagian bawah.</Text>}</View>
+          {twoColumn && (
+            <View style={[styles.sidePanel, { padding: 18 }]}>
+              <Text style={styles.sectionTitleCompact}>Status laporan</Text>
+              <Text style={[styles.statusPill, { color: statusTone.color, backgroundColor: statusTone.bg }]}>{STATUS[report.status] ?? report.status}</Text>
+              {report.status === 'needs_information' && (
+                <View style={styles.warningBox}>
+                  <Text style={styles.warningText}>Admin meminta informasi tambahan. Lengkapi jawaban pada bagian “Permintaan informasi dari admin” di bawah.</Text>
+                </View>
+              )}
+              <StatusProgress status={report.status} />
+            </View>
+          )}
           <View style={[styles.sidePanel, { padding: desktop ? 18 : 16 }]}>
             <Text style={styles.sectionTitleCompact}>Informasi laporan</Text>
-            <Info label="Kategori" value={(Array.isArray(report.kategori) ? report.kategori[0]?.nama : report.kategori?.nama) ?? 'Tidak tersedia'} />
+            <Info label="Kategori" value={categoryName ?? 'Tidak tersedia'} />
             <Info label="Tanggal dikirim" value={formatDate(report.created_at)} />
             <Info label="Urgensi pelapor" value={URGENCY[report.urgensi_pelapor] ?? report.urgensi_pelapor} />
             <Info label="Lokasi" value={report.patokan_lokasi} />
@@ -261,6 +323,57 @@ function Info({ label, value }: { label: string; value: string }) {
   return <View style={styles.info}><Text style={styles.infoLabel}>{label}</Text><Text style={styles.body}>{value}</Text></View>;
 }
 
+/** Ringkasan status di atas konten agar warga langsung tahu posisi laporannya di mobile. */
+function StatusSummary({ status }: { status: StatusLaporanType }) {
+  const tone = STATUS_TONE[status];
+  return (
+    <View style={[styles.sidePanel, styles.summaryPanel]}>
+      <Text style={styles.sectionTitleCompact}>Status laporan</Text>
+      <Text style={[styles.statusPill, { color: tone.color, backgroundColor: tone.bg }]}>
+        {STATUS[status] ?? status}
+      </Text>
+      {status === 'needs_information' && (
+        <View style={styles.warningBox}>
+          <Text style={styles.warningText}>
+            Admin meminta informasi tambahan. Lengkapi jawaban pada bagian “Permintaan informasi dari admin” di bawah.
+          </Text>
+        </View>
+      )}
+      <StatusProgress status={status} />
+    </View>
+  );
+}
+
+function StatusProgress({ status }: { status: StatusLaporanType }) {
+  if (status === 'rejected') {
+    return (
+      <View style={styles.rejectedBox}>
+        <Text style={styles.rejectedText}>Laporan ditolak. Alasan penolakan dapat dilihat pada bagian perkembangan laporan.</Text>
+      </View>
+    );
+  }
+  const activeIndex = progressIndex(status);
+  return (
+    <View style={styles.progressRow}>
+      {PROGRESS_STAGES.map((stage, index) => {
+        const done = index <= activeIndex;
+        return (
+          <View key={stage.value} style={styles.progressItem}>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressLine, index === 0 && styles.progressLineHidden, index <= activeIndex && styles.progressLineDone]} />
+              <View style={[styles.progressDot, done && styles.progressDotDone]}>
+                {done && <Text style={styles.progressCheck}>✓</Text>}
+              </View>
+              <View style={[styles.progressLine, index === PROGRESS_STAGES.length - 1 && styles.progressLineHidden, index < activeIndex && styles.progressLineDone]} />
+            </View>
+            <Text style={[styles.progressLabel, done && styles.progressLabelDone]}>{stage.label}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
   content: { paddingHorizontal: 0, paddingTop: 22, paddingBottom: 28, width: '100%', alignSelf: 'center' },
@@ -277,6 +390,20 @@ const styles = StyleSheet.create({
   detailSide: { alignSelf: 'stretch', minWidth: 0, gap: 14 },
   detailSideWide: { flex: 1, alignSelf: 'flex-start' },
   sidePanel: { borderRadius: CITIZEN_RADIUS.card, padding: 18, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
+  summaryPanel: { marginBottom: 14 },
+  rejectedBox: { backgroundColor: C.dangerSoft, borderWidth: 1, borderColor: '#F2C9CF', borderRadius: CITIZEN_RADIUS.inner, padding: 12, marginTop: 12 },
+  rejectedText: { color: C.danger, fontSize: 12, lineHeight: 18 },
+  progressRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 16 },
+  progressItem: { flex: 1, alignItems: 'center', minWidth: 0 },
+  progressTrack: { flexDirection: 'row', alignItems: 'center', width: '100%' },
+  progressLine: { flex: 1, height: 2, backgroundColor: '#DCE9F4' },
+  progressLineDone: { backgroundColor: '#9AC7B6' },
+  progressLineHidden: { backgroundColor: 'transparent' },
+  progressDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#C9DDEB', backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
+  progressDotDone: { borderColor: C.success, backgroundColor: C.successSoft },
+  progressCheck: { color: C.success, fontSize: 9, fontWeight: '900', lineHeight: 11 },
+  progressLabel: { color: C.muted, fontSize: 9.5, marginTop: 6, textAlign: 'center' },
+  progressLabelDone: { color: C.success, fontWeight: '700' },
   sectionTitleCompact: { color: C.text, fontWeight: '800', fontSize: 15, marginBottom: 12 },
   statusPill: { alignSelf: 'flex-start', overflow: 'hidden', color: '#1765A2', backgroundColor: '#DCEFFF', fontSize: 11, fontWeight: '700', paddingHorizontal: 13, paddingVertical: 7, borderRadius: CITIZEN_RADIUS.pill },
   statusBox: { backgroundColor: C.primarySoft, padding: 16, borderRadius: CITIZEN_RADIUS.inner, borderColor: C.cardBorder, borderWidth: 1 },

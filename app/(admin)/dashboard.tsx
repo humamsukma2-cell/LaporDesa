@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C } from '@/lib/theme';
 import { STATUS_META, STATUS_ORDER, describeError } from '@/lib/laporan-ui';
 import type { StatusLaporanType, TingkatType } from '@/types';
@@ -22,6 +23,7 @@ const PRIORITY_LABEL: Record<TingkatType, string> = {
 
 export default function DashboardAdminScreen() {
   const router = useRouter();
+  const onHeaderScroll = useHeaderScroll();
   const { profile } = useAuth();
   const [counts, setCounts] = useState<Counts>(emptyCounts);
   const [priorities, setPriorities] = useState<Priorities>(emptyPriorities);
@@ -84,6 +86,8 @@ export default function DashboardAdminScreen() {
       <ScrollView
         style={styles.container}
         contentContainerStyle={styles.content}
+        onScroll={onHeaderScroll}
+        scrollEventThrottle={16}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadDashboard(true)} tintColor={C.primary} />}
       >
 

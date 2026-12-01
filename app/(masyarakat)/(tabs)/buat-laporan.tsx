@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -15,7 +15,6 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Location from 'expo-location';
-import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,6 +22,7 @@ import { KATEGORI_INFRASTRUKTUR, FOTO_CONFIG } from '@/lib/constants';
 import { TingkatType } from '@/types';
 import { CITIZEN_CARD_SHADOW, CITIZEN_COLORS as C, CITIZEN_RADIUS } from '@/lib/masyarakat-theme';
 import { useMasyarakatShell, MasyarakatPageHeader } from '@/components/MasyarakatShell';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 
 const MAX_IMAGE_BYTES = FOTO_CONFIG.MAX_SIZE_TOTAL;
 const MAX_IMAGE_COUNT = 3;
@@ -35,15 +35,16 @@ type SupabaseLikeError = {
   hint?: string;
 };
 
-const urgencies: { value: TingkatType; label: string }[] = [
-  { value: 'rendah', label: 'Rendah' },
-  { value: 'sedang', label: 'Sedang' },
-  { value: 'tinggi', label: 'Tinggi' },
-  { value: 'sangat_tinggi', label: 'Sangat tinggi' },
+const urgencies: { value: TingkatType; label: string; description: string }[] = [
+  { value: 'rendah', label: 'Rendah', description: 'Tidak mengganggu aktivitas warga sehari-hari.' },
+  { value: 'sedang', label: 'Sedang', description: 'Mengganggu sebagian aktivitas, tetapi masih bisa dilewati.' },
+  { value: 'tinggi', label: 'Tinggi', description: 'Berbahaya atau menghambat aktivitas banyak warga.' },
+  { value: 'sangat_tinggi', label: 'Sangat tinggi', description: 'Darurat dan berisiko menimbulkan korban.' },
 ];
 
 export default function BuatLaporanScreen() {
   const router = useRouter();
+  const onHeaderScroll = useHeaderScroll();
   const { session } = useAuth();
   const { desktop } = useMasyarakatShell();
   const [category, setCategory] = useState('');
@@ -54,15 +55,23 @@ export default function BuatLaporanScreen() {
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [locationMessage, setLocationMessage] = useState('Lokasi GPS belum diambil (opsional).');
   const [formFeedback, setFormFeedback] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [successReport, setSuccessReport] = useState<{ id: string; code: string } | null>(null);
+  const descriptionRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const landmarkRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const photoBytes = useMemo(() => photos.reduce((sum, photo) => sum + photo.size, 0), [photos]);
+  const detailDone = Boolean(category && description.trim() && urgency);
+  const locationDone = Boolean(photos.length > 0 && landmark.trim());
+  const selectedUrgency = urgencies.find((item) => item.value === urgency);
 
   function showError(title: string, message: string) {
     setFormFeedback({ type: 'error', message: `${title}: ${message}` });
     if (Platform.OS !== 'web') Alert.alert(title, message);
   }
 
+  /** Detail teknis hanya untuk log; warga menerima pesan yang mudah dipahami. */
   function describeError(error: unknown): string {
     if (error instanceof Error) return error.message;
     if (error && typeof error === 'object') {
@@ -73,6 +82,36 @@ export default function BuatLaporanScreen() {
     }
     if (typeof error === 'string' && error.trim()) return error;
     return 'Terjadi kesalahan yang tidak diketahui. Silakan coba lagi.';
+  }
+
+  function friendlyError(error: unknown): string {
+    const raw = describeError(error).toLowerCase();
+    if (raw.includes('failed to fetch') || raw.includes('network') || raw.includes('timeout')) {
+      return 'Koneksi internet bermasalah. Periksa jaringan lalu coba kirim lagi.';
+    }
+    if (raw.includes('row-level security') || raw.includes('permission') || raw.includes('not authorized')) {
+      return 'Akun ini belum memiliki izin untuk mengirim laporan. Silakan login ulang atau hubungi pengelola desa.';
+    }
+    if (raw.includes('jwt') || raw.includes('session') || raw.includes('refresh token')) {
+      return 'Sesi login sudah berakhir. Silakan login kembali lalu kirim laporan.';
+    }
+    if (raw.includes('duplicate')) {
+      return 'Laporan ini sepertinya sudah terkirim. Cek riwayat laporan Anda.';
+    }
+    return 'Laporan belum berhasil dikirim. Silakan coba lagi beberapa saat.';
+  }
+
+  function resetForm() {
+    setCategory('');
+    setDescription('');
+    setUrgency('');
+    setLandmark('');
+    setPhotos([]);
+    setLocation(null);
+    setLocationMessage('Lokasi GPS belum diambil (opsional).');
+    setFormFeedback(null);
+    setFieldErrors({});
+    setSuccessReport(null);
   }
 
   async function pickPhotos() {
@@ -126,8 +165,14 @@ export default function BuatLaporanScreen() {
         return;
       }
       setPhotos((current) => [...current, ...added].slice(0, MAX_IMAGE_COUNT));
+      setFieldErrors((current) => {
+        const next = { ...current };
+        delete next.photos;
+        return next;
+      });
     } catch (error) {
-      showError('Gagal memilih foto', error instanceof Error ? error.message : 'Silakan coba lagi.');
+      console.error('[BuatLaporan] Failed to pick photos:', error);
+      showError('Gagal memilih foto', 'Foto tidak dapat dibuka. Silakan coba lagi.');
     }
   }
 
@@ -148,8 +193,9 @@ export default function BuatLaporanScreen() {
       setLocation(current);
       setLocationMessage(`GPS tersimpan: ${current.coords.latitude.toFixed(6)}, ${current.coords.longitude.toFixed(6)} (akurasi ±${Math.round(current.coords.accuracy ?? 0)} m). GPS hanya informasi tambahan.`);
     } catch (error) {
+      console.error('[BuatLaporan] Failed to get location:', error);
       setLocation(null);
-      setLocationMessage(`Lokasi GPS tidak tersedia: ${error instanceof Error ? error.message : 'Silakan coba lagi.'} GPS opsional; patokan teks wajib.`);
+      setLocationMessage('Lokasi GPS tidak tersedia. GPS opsional; patokan teks tetap wajib diisi.');
     }
   }
 
@@ -179,20 +225,29 @@ export default function BuatLaporanScreen() {
     if (insertError) throw insertError;
   }
 
+  function validateReport() {
+    const next: Record<string, string> = {};
+    if (!category) next.category = 'Pilih jenis kerusakan.';
+    if (!description.trim()) next.description = 'Ceritakan kondisi kerusakan.';
+    if (!urgency) next.urgency = 'Pilih tingkat urgensi.';
+    if (photos.length < 1) next.photos = 'Tambahkan minimal 1 foto kerusakan.';
+    if (!landmark.trim()) next.landmark = 'Isi patokan lokasi agar petugas mudah menemukannya.';
+    setFieldErrors(next);
+    if (Object.keys(next).length === 0) return true;
+
+    showError('Data belum lengkap', 'Lengkapi bagian yang ditandai pada formulir.');
+    if (next.description) descriptionRef.current?.focus();
+    else if (next.landmark) landmarkRef.current?.focus();
+    return false;
+  }
+
   async function submitReport() {
     if (!session?.user) {
       showError('Sesi berakhir', 'Silakan login kembali sebelum mengirim laporan.');
       router.replace('/(auth)/login');
       return;
     }
-    if (!category || !description.trim() || !urgency || !landmark.trim()) {
-      showError('Data belum lengkap', 'Pilih kategori, isi deskripsi, urgensi, dan patokan lokasi.');
-      return;
-    }
-    if (photos.length < 1) {
-      showError('Foto wajib', 'Tambahkan minimal 1 foto kerusakan sebelum mengirim laporan.');
-      return;
-    }
+    if (!validateReport()) return;
     if (photos.length > MAX_IMAGE_COUNT || photoBytes > MAX_IMAGE_BYTES) {
       showError('Foto tidak valid', 'Maksimal 3 foto JPG/PNG dengan total ukuran maksimal 10 MB.');
       return;
@@ -225,7 +280,7 @@ export default function BuatLaporanScreen() {
           patokan_lokasi: landmark.trim(),
           status: 'pending',
         })
-        .select('id');
+        .select('id, kode_laporan');
       if (reportError) throw new Error(`${stage}: ${describeError(reportError)}`);
       const report = reportRows?.[0];
       if (!report) {
@@ -240,8 +295,8 @@ export default function BuatLaporanScreen() {
         throw new Error(`${stage}: ${describeError(photoError)}`);
       }
 
-      setFormFeedback({ type: 'success', message: `Laporan ${report.id} berhasil dikirim dengan status Pending.` });
-      router.replace('/(masyarakat)/(tabs)/riwayat');
+      setFormFeedback(null);
+      setSuccessReport({ id: report.id, code: report.kode_laporan });
     } catch (error) {
       // Prevent a report without its mandatory evidence photo if storage/database upload fails.
       if (reportId) {
@@ -252,12 +307,55 @@ export default function BuatLaporanScreen() {
           if (removeError) console.error('[BuatLaporan] Failed to clean up uploaded photos:', removeError);
         }
       }
-      const diagnostic = describeError(error);
-      console.error('[BuatLaporan] Submission failed:', error);
-      showError('Gagal mengirim laporan', diagnostic);
+      console.error('[BuatLaporan] Submission failed:', error, describeError(error));
+      showError('Laporan belum terkirim', friendlyError(error));
     } finally {
       setBusy(false);
     }
+  }
+
+  if (successReport) {
+    return (
+      <View style={styles.flex}>
+        <MasyarakatPageHeader
+          eyebrow="LAPORAN TERKIRIM"
+          title="Terima kasih"
+          subtitle="Laporan Anda sudah diterima pengelola desa."
+          note="Simpan nomor laporan untuk memudahkan pengecekan."
+        />
+        <ScrollView
+          contentContainerStyle={[styles.successContent, { paddingHorizontal: desktop ? 40 : 16 }]}
+          onScroll={onHeaderScroll}
+          scrollEventThrottle={16}
+        >
+          <View style={styles.successPanel}>
+            <View style={styles.successBadge}><Text style={styles.successBadgeText}>✓</Text></View>
+            <Text style={styles.successTitle}>Laporan berhasil dikirim</Text>
+            <Text style={styles.successBody}>
+              Petugas desa akan memeriksa laporan Anda. Status terbaru dapat dilihat kapan saja di Riwayat.
+            </Text>
+            <View style={styles.successCodeBox}>
+              <Text style={styles.successCodeLabel}>Nomor laporan</Text>
+              <Text style={styles.successCode}>{successReport.code || successReport.id}</Text>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.submitButton}
+              onPress={() => router.replace('/(masyarakat)/(tabs)/riwayat')}
+            >
+              <Text style={styles.submitText}>Lihat riwayat laporan</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.secondaryButton}
+              onPress={resetForm}
+            >
+              <Text style={styles.secondaryButtonText}>Buat laporan lagi</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </View>
+    );
   }
 
   return (
@@ -269,79 +367,176 @@ export default function BuatLaporanScreen() {
         note="Foto dan patokan lokasi membantu petugas menindaklanjuti laporan."
       />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView style={styles.container} contentContainerStyle={[styles.content, { paddingHorizontal: desktop ? 40 : 16 }]} keyboardShouldPersistTaps="handled">
-        <View style={styles.stepCard}><View style={styles.step}><Text style={styles.stepCircle}>1</Text><Text style={styles.stepLabel}>Detail</Text></View><View style={styles.stepLine} /><View style={styles.step}><Text style={styles.stepCircleInactive}>2</Text><Text style={styles.stepLabel}>Lokasi & foto</Text></View><View style={styles.stepLine} /><View style={styles.step}><Text style={styles.stepCircleInactive}>3</Text><Text style={styles.stepLabel}>Kirim</Text></View><View style={styles.stepNote}><Text style={styles.stepNoteTitle}>Sampaikan dengan jelas.</Text><Text style={styles.stepNoteText}>Lengkapi detail, lokasi, lalu kirim laporan.</Text></View></View>
-        {!!formFeedback && (
-          <View style={[styles.feedbackBox, formFeedback.type === 'success' ? styles.successBox : styles.errorBox]} accessibilityRole="alert">
-            <Text style={formFeedback.type === 'success' ? styles.successText : styles.errorText}>{formFeedback.message}</Text>
-          </View>
-        )}
-
-        <View style={[styles.formColumns, !desktop && styles.formColumnsMobile]}>
-          <View style={[styles.formPanel, { padding: desktop ? 22 : 16 }, desktop && styles.formPanelDesktop]}>
-            <Text style={styles.panelTitle}>01 Detail laporan</Text>
-            <Text style={styles.panelHint}>Ceritakan masalah di sekitar Anda.</Text>
-            <Text style={styles.label}>Kategori *</Text>
-            <View style={styles.optionList}>
-          {KATEGORI_INFRASTRUKTUR.map((item) => (
-            <TouchableOpacity key={item} accessibilityRole="radio" accessibilityState={{ checked: category === item }} style={[styles.option, !desktop && styles.optionMobile, category === item && styles.optionSelected]} onPress={() => setCategory(item)} disabled={busy}>
-              <Text style={[styles.optionText, category === item && styles.optionTextSelected]}>{item}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-            <Text style={styles.label}>Deskripsi kerusakan *</Text>
-            <TextInput style={[styles.input, styles.multiline]} value={description} onChangeText={setDescription} placeholder="Jelaskan kondisi dan bagian yang rusak" multiline maxLength={2000} editable={!busy} />
-
-            <Text style={styles.label}>Urgensi menurut Anda *</Text>
-        <View style={styles.chipRow}>
-          {urgencies.map((item) => (
-            <TouchableOpacity key={item.value} accessibilityRole="radio" accessibilityState={{ checked: urgency === item.value }} style={[styles.chip, urgency === item.value && styles.chipSelected]} onPress={() => setUrgency(item.value)} disabled={busy}>
-              <Text style={[styles.chipText, urgency === item.value && styles.chipTextSelected]}>{item.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-            <Text style={styles.hint}>Ini hanya masukan awal. Prioritas akhir ditetapkan admin setelah verifikasi.</Text>
-          </View>
-
-          <View style={[styles.formPanel, { padding: desktop ? 22 : 16 }, desktop && styles.formPanelDesktop]}>
-            <Text style={styles.panelTitle}>02 Foto & lokasi</Text>
-            <Text style={styles.label}>Foto kerusakan * (minimal 1, maksimal 3)</Text>
-            <Text style={styles.hint}>JPG/PNG, total maksimal 10 MB. Foto diperlukan sebagai bukti laporan.</Text>
-        <TouchableOpacity style={styles.secondaryButton} onPress={pickPhotos} disabled={busy || photos.length >= MAX_IMAGE_COUNT}>
-          <Text style={styles.secondaryButtonText}>Pilih foto dari galeri ({photos.length}/{MAX_IMAGE_COUNT})</Text>
-        </TouchableOpacity>
-        <View style={styles.photoList}>
-          {photos.map((photo) => (
-            <View key={photo.uri} style={styles.photoItem}>
-              <Image source={{ uri: photo.uri }} style={styles.photo} />
-              <View style={styles.photoInfo}>
-                <Text style={styles.hint}>{(photo.size / (1024 * 1024)).toFixed(2)} MB</Text>
-                <TouchableOpacity onPress={() => removePhoto(photo.uri)} disabled={busy}>
-                  <Text style={styles.removeText}>Hapus</Text>
-                </TouchableOpacity>
-              </View>
+        <ScrollView
+          style={styles.container}
+          contentContainerStyle={[styles.content, { paddingHorizontal: desktop ? 40 : 16 }]}
+          keyboardShouldPersistTaps="handled"
+          onScroll={onHeaderScroll}
+          scrollEventThrottle={16}
+        >
+          <View style={styles.stepCard}>
+            <View style={styles.step}>
+              <Text style={[styles.stepCircle, detailDone && styles.stepCircleDone]}>{detailDone ? '✓' : '1'}</Text>
+              <Text style={[styles.stepLabel, detailDone && styles.stepLabelDone]}>Detail</Text>
             </View>
-          ))}
-        </View>
-        <Text style={styles.hint}>Total: {(photoBytes / (1024 * 1024)).toFixed(2)} / 10 MB</Text>
-
-            <Text style={styles.label}>Lokasi GPS (opsional)</Text>
-            <Text style={styles.hint}>GPS hanya informasi tambahan; jika izin ditolak, laporan tetap dapat dikirim memakai patokan lokasi.</Text>
-        <TouchableOpacity style={styles.secondaryButton} onPress={captureLocation} disabled={busy}>
-          <Text style={styles.secondaryButtonText}>{location ? 'Ambil ulang lokasi GPS' : 'Ambil lokasi GPS'}</Text>
-        </TouchableOpacity>
-        <Text style={styles.locationText}>{locationMessage}</Text>
-
-            <Text style={styles.label}>Patokan lokasi * (wajib)</Text>
-            <TextInput style={styles.input} value={landmark} onChangeText={setLandmark} placeholder="Contoh: depan masjid RT 02" maxLength={250} editable={!busy} />
+            <View style={styles.stepLine} />
+            <View style={styles.step}>
+              <Text style={[styles.stepCircle, detailDone && !locationDone && styles.stepCircleActive, locationDone && styles.stepCircleDone]}>
+                {locationDone ? '✓' : '2'}
+              </Text>
+              <Text style={[styles.stepLabel, locationDone && styles.stepLabelDone]}>Foto & lokasi</Text>
+            </View>
+            <View style={styles.stepLine} />
+            <View style={styles.step}>
+              <Text style={[styles.stepCircle, detailDone && locationDone && styles.stepCircleActive]}>3</Text>
+              <Text style={styles.stepLabel}>Kirim</Text>
+            </View>
+            <View style={styles.stepNote}>
+              <Text style={styles.stepNoteTitle}>Sampaikan dengan jelas.</Text>
+              <Text style={styles.stepNoteText}>Lengkapi detail, foto, dan patokan lokasi, lalu kirim.</Text>
+            </View>
           </View>
-        </View>
 
-        <TouchableOpacity style={[styles.submitButton, !desktop && styles.submitButtonMobile, busy && styles.disabledButton]} onPress={submitReport} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Kirim Laporan</Text>}
-        </TouchableOpacity>
-      </ScrollView>
+          {!!formFeedback && (
+            <View style={[styles.feedbackBox, formFeedback.type === 'success' ? styles.successBox : styles.errorBox]} accessibilityRole="alert">
+              <Text style={formFeedback.type === 'success' ? styles.successText : styles.errorText}>{formFeedback.message}</Text>
+            </View>
+          )}
+
+          <View style={[styles.formColumns, !desktop && styles.formColumnsMobile]}>
+            <View style={[styles.formPanel, { padding: desktop ? 22 : 16 }, desktop && styles.formPanelDesktop]}>
+              <Text style={styles.panelTitle}>01 Detail laporan</Text>
+              <Text style={styles.panelHint}>Ceritakan masalah di sekitar Anda. Tanda * wajib diisi.</Text>
+
+              <Text style={styles.label}>Kategori *</Text>
+              <View style={styles.optionList}>
+                {KATEGORI_INFRASTRUKTUR.map((item) => (
+                  <TouchableOpacity
+                    key={item}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: category === item }}
+                    style={[styles.option, category === item && styles.optionSelected]}
+                    onPress={() => {
+                      setCategory(item);
+                      setFieldErrors((current) => ({ ...current, category: '' }));
+                    }}
+                    disabled={busy}
+                  >
+                    <Text style={[styles.optionText, category === item && styles.optionTextSelected]}>{item}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {!!fieldErrors.category && <Text style={styles.fieldError}>{fieldErrors.category}</Text>}
+
+              <Text style={styles.label}>Deskripsi kerusakan *</Text>
+              <TextInput
+                ref={descriptionRef}
+                style={[styles.input, styles.multiline, !!fieldErrors.description && styles.inputError]}
+                value={description}
+                onChangeText={(value) => {
+                  setDescription(value);
+                  setFieldErrors((current) => ({ ...current, description: '' }));
+                }}
+                placeholder="Jelaskan kondisi dan bagian yang rusak"
+                multiline
+                maxLength={2000}
+                editable={!busy}
+              />
+              {!!fieldErrors.description && <Text style={styles.fieldError}>{fieldErrors.description}</Text>}
+
+              <Text style={styles.label}>Urgensi menurut Anda *</Text>
+              <View style={styles.chipRow}>
+                {urgencies.map((item) => (
+                  <TouchableOpacity
+                    key={item.value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: urgency === item.value }}
+                    style={[styles.chip, urgency === item.value && styles.chipSelected]}
+                    onPress={() => {
+                      setUrgency(item.value);
+                      setFieldErrors((current) => ({ ...current, urgency: '' }));
+                    }}
+                    disabled={busy}
+                  >
+                    <Text style={[styles.chipText, urgency === item.value && styles.chipTextSelected]}>{item.label}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              {!!fieldErrors.urgency && <Text style={styles.fieldError}>{fieldErrors.urgency}</Text>}
+              <Text style={styles.hint}>
+                {selectedUrgency?.description ?? 'Pilih tingkat urgensi sesuai kondisi di lokasi.'}
+              </Text>
+              <Text style={styles.hint}>Ini hanya masukan awal. Prioritas akhir ditetapkan admin setelah verifikasi.</Text>
+            </View>
+
+            <View style={[styles.formPanel, { padding: desktop ? 22 : 16 }, desktop && styles.formPanelDesktop]}>
+              <Text style={styles.panelTitle}>02 Foto & lokasi</Text>
+
+              <Text style={styles.label}>Foto kerusakan *</Text>
+              <Text style={styles.hint}>Minimal 1 dan maksimal 3 foto. JPG/PNG, total maksimal 10 MB.</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.secondaryButton, photos.length >= MAX_IMAGE_COUNT && styles.disabledButton]}
+                onPress={pickPhotos}
+                disabled={busy || photos.length >= MAX_IMAGE_COUNT}
+              >
+                <Text style={styles.secondaryButtonText}>Pilih foto dari galeri ({photos.length}/{MAX_IMAGE_COUNT})</Text>
+              </TouchableOpacity>
+              {!!fieldErrors.photos && <Text style={styles.fieldError}>{fieldErrors.photos}</Text>}
+
+              <View style={styles.photoList}>
+                {photos.map((photo) => (
+                  <View key={photo.uri} style={styles.photoItem}>
+                    <Image source={{ uri: photo.uri }} style={styles.photo} />
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      accessibilityLabel="Hapus foto"
+                      style={styles.removePhotoButton}
+                      onPress={() => removePhoto(photo.uri)}
+                      disabled={busy}
+                    >
+                      <Text style={styles.removePhotoText}>×</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.photoSize}>{(photo.size / (1024 * 1024)).toFixed(2)} MB</Text>
+                  </View>
+                ))}
+              </View>
+              {photos.length > 0 && <Text style={styles.hint}>Total: {(photoBytes / (1024 * 1024)).toFixed(2)} / 10 MB</Text>}
+
+              <Text style={styles.label}>Patokan lokasi *</Text>
+              <TextInput
+                ref={landmarkRef}
+                style={[styles.input, !!fieldErrors.landmark && styles.inputError]}
+                value={landmark}
+                onChangeText={(value) => {
+                  setLandmark(value);
+                  setFieldErrors((current) => ({ ...current, landmark: '' }));
+                }}
+                placeholder="Contoh: depan masjid RT 02"
+                maxLength={250}
+                editable={!busy}
+              />
+              {!!fieldErrors.landmark && <Text style={styles.fieldError}>{fieldErrors.landmark}</Text>}
+              <Text style={styles.hint}>Tulis tempat yang mudah dikenali petugas desa.</Text>
+
+              <Text style={styles.label}>Lokasi GPS (opsional)</Text>
+              <Text style={styles.hint}>GPS hanya informasi tambahan. Laporan tetap dapat dikirim tanpa GPS.</Text>
+              <TouchableOpacity style={styles.secondaryButton} onPress={captureLocation} disabled={busy}>
+                <Text style={styles.secondaryButtonText}>{location ? 'Ambil ulang lokasi GPS' : 'Ambil lokasi GPS'}</Text>
+              </TouchableOpacity>
+              <Text style={styles.locationText}>{locationMessage}</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.submitButton, !desktop && styles.submitButtonMobile, busy && styles.disabledButton]}
+            onPress={submitReport}
+            disabled={busy}
+          >
+            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitText}>Kirim Laporan</Text>}
+          </TouchableOpacity>
+        </ScrollView>
       </KeyboardAvoidingView>
     </View>
   );
@@ -353,9 +548,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 0, paddingTop: 18, paddingBottom: 24, width: '100%', alignSelf: 'center' },
   stepCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderRadius: CITIZEN_RADIUS.card, padding: 16, marginBottom: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
   step: { alignItems: 'center', gap: 4 },
-  stepCircle: { width: 38, height: 38, borderRadius: 20, backgroundColor: '#BDE5FF', color: C.text, textAlign: 'center', textAlignVertical: 'center', fontWeight: '700', lineHeight: 38 },
-  stepCircleInactive: { width: 38, height: 38, borderRadius: 20, backgroundColor: '#E8F2FC', color: C.muted, textAlign: 'center', textAlignVertical: 'center', fontWeight: '700', lineHeight: 38 },
+  stepCircle: { width: 38, height: 38, borderRadius: 20, backgroundColor: '#E8F2FC', color: C.muted, textAlign: 'center', textAlignVertical: 'center', fontWeight: '700', lineHeight: 38 },
+  stepCircleActive: { backgroundColor: '#BDE5FF', color: C.text },
+  stepCircleDone: { backgroundColor: C.successSoft, color: C.success },
   stepLabel: { color: C.muted, fontSize: 10 },
+  stepLabelDone: { color: C.success, fontWeight: '700' },
   stepLine: { height: 1, width: 18, backgroundColor: '#B9D7EA', marginBottom: 16 },
   stepNote: { flex: 1, flexBasis: 180, minWidth: 160, marginLeft: 4 },
   stepNoteTitle: { color: C.text, fontSize: 12, fontWeight: '700' },
@@ -368,26 +565,28 @@ const styles = StyleSheet.create({
   panelHint: { color: C.muted, fontSize: 12, marginBottom: 4 },
   label: { color: C.text, fontSize: 14, fontWeight: '700', marginTop: 19, marginBottom: 8 },
   hint: { color: C.muted, fontSize: 13, lineHeight: 19, marginBottom: 8 },
+  fieldError: { color: C.danger, fontSize: 12, lineHeight: 18, marginTop: 6, fontWeight: '600' },
   optionList: { gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
   option: { minHeight: 48, justifyContent: 'center', flexGrow: 1, flexBasis: 128, paddingHorizontal: 14, paddingVertical: 11, borderWidth: 1, borderColor: C.cardBorder, borderRadius: CITIZEN_RADIUS.inner, backgroundColor: C.surfaceSubtle },
   optionSelected: { borderColor: C.primaryStrong, backgroundColor: C.primarySoft },
-  optionMobile: { flexBasis: '100%' },
   optionText: { color: C.textBody, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   optionTextSelected: { color: C.primaryStrong, fontWeight: '800' },
   input: { backgroundColor: C.input, borderColor: C.inputBorder, borderWidth: 1, borderRadius: CITIZEN_RADIUS.field, padding: 13, minHeight: 48, color: C.text, fontSize: 15 },
+  inputError: { borderColor: C.danger, backgroundColor: '#FFF8F8' },
   multiline: { minHeight: 112, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 42, justifyContent: 'center', borderRadius: CITIZEN_RADIUS.pill, borderWidth: 1, borderColor: C.cardBorder, paddingHorizontal: 15, backgroundColor: C.surfaceSubtle },
+  chip: { minHeight: 44, justifyContent: 'center', borderRadius: CITIZEN_RADIUS.pill, borderWidth: 1, borderColor: C.cardBorder, paddingHorizontal: 15, backgroundColor: C.surfaceSubtle },
   chipSelected: { borderColor: C.primaryStrong, backgroundColor: C.primarySoft },
   chipText: { color: C.textBody, fontWeight: '600' },
   chipTextSelected: { color: C.primaryStrong, fontWeight: '800' },
-  secondaryButton: { borderWidth: 1, borderColor: '#B9DDF8', borderRadius: CITIZEN_RADIUS.field, minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, alignItems: 'center', backgroundColor: C.surface, marginVertical: 4 },
+  secondaryButton: { borderWidth: 1, borderColor: '#B9DDF8', borderRadius: CITIZEN_RADIUS.pill, minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, alignItems: 'center', backgroundColor: C.surface, marginVertical: 4 },
   secondaryButtonText: { color: C.primaryStrong, fontWeight: '700' },
   photoList: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
-  photoItem: { width: 110, backgroundColor: C.surfaceSubtle, borderRadius: CITIZEN_RADIUS.inner, padding: 7, borderWidth: 1, borderColor: C.cardBorder },
+  photoItem: { width: 110, backgroundColor: C.surfaceSubtle, borderRadius: CITIZEN_RADIUS.inner, padding: 7, borderWidth: 1, borderColor: C.cardBorder, position: 'relative' },
   photo: { width: 96, height: 96, borderRadius: 10 },
-  photoInfo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, gap: 6 },
-  removeText: { color: C.danger, fontSize: 12, fontWeight: '700', minHeight: 32, textAlignVertical: 'center' },
+  removePhotoButton: { position: 'absolute', top: 12, right: 12, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#F2C9CF' },
+  removePhotoText: { color: C.danger, fontSize: 17, fontWeight: '800', lineHeight: 20 },
+  photoSize: { color: C.muted, fontSize: 10, marginTop: 5, textAlign: 'center' },
   locationText: { color: C.textBody, fontSize: 13, lineHeight: 20, marginTop: 8, padding: 13, borderRadius: CITIZEN_RADIUS.inner, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.surfaceSubtle },
   feedbackBox: { borderWidth: 1, borderRadius: CITIZEN_RADIUS.inner, padding: 12, marginBottom: 12 },
   errorBox: { backgroundColor: C.dangerSoft, borderColor: '#F2C9CF' },
@@ -398,4 +597,14 @@ const styles = StyleSheet.create({
   submitButtonMobile: { alignSelf: 'stretch', width: '100%' },
   disabledButton: { opacity: 0.55 },
   submitText: { color: C.white, fontSize: 15, fontWeight: '700' },
+
+  successContent: { paddingTop: 24, paddingBottom: 32, flexGrow: 1, justifyContent: 'center' },
+  successPanel: { alignSelf: 'center', width: '100%', maxWidth: 520, backgroundColor: C.surface, borderRadius: CITIZEN_RADIUS.card, borderWidth: 1, borderColor: C.cardBorder, padding: 24, ...CITIZEN_CARD_SHADOW },
+  successBadge: { width: 58, height: 58, borderRadius: 29, backgroundColor: C.successSoft, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  successBadgeText: { color: C.success, fontSize: 26, fontWeight: '900' },
+  successTitle: { color: C.text, fontSize: 21, fontWeight: '800', textAlign: 'center', marginTop: 16 },
+  successBody: { color: C.muted, fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 8 },
+  successCodeBox: { backgroundColor: C.surfaceSubtle, borderWidth: 1, borderColor: C.cardBorder, borderRadius: CITIZEN_RADIUS.inner, padding: 14, marginTop: 20, alignItems: 'center' },
+  successCodeLabel: { color: C.muted, fontSize: 11, fontWeight: '600' },
+  successCode: { color: C.text, fontSize: 17, fontWeight: '800', marginTop: 4, letterSpacing: 0.3 },
 });

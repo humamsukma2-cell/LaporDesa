@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Stack } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { HeaderScrollProvider } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C } from '@/lib/theme';
 
 export default function AdminLayout() {
   const { profile, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && (!profile || profile.peran !== 'admin')) {
@@ -24,12 +26,14 @@ export default function AdminLayout() {
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="dashboard" options={{ title: 'Dashboard Admin' }} />
-      <Stack.Screen name="daftar-laporan" options={{ title: 'Daftar Laporan' }} />
-      <Stack.Screen name="detail/[id]" options={{ title: 'Detail Laporan' }} />
-      <Stack.Screen name="kelola-rab/[id]" options={{ title: 'Kelola RAB' }} />
-    </Stack>
+    <HeaderScrollProvider resetKey={pathname}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="dashboard" options={{ title: 'Dashboard Admin' }} />
+        <Stack.Screen name="daftar-laporan" options={{ title: 'Daftar Laporan' }} />
+        <Stack.Screen name="detail/[id]" options={{ title: 'Detail Laporan' }} />
+        <Stack.Screen name="kelola-rab/[id]" options={{ title: 'Kelola RAB' }} />
+      </Stack>
+    </HeaderScrollProvider>
   );
 }
 

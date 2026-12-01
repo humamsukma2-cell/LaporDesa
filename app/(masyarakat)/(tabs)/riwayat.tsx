@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { CITIZEN_CARD_SHADOW, CITIZEN_COLORS as C, CITIZEN_RADIUS } from '@/lib/masyarakat-theme';
 import type { StatusLaporanType } from '@/types';
 import { useMasyarakatShell, MasyarakatPageHeader } from '@/components/MasyarakatShell';
+import { useHeaderScroll } from '@/components/CollapsibleHeader';
 
 type ReportItem = {
   id: string;
@@ -16,15 +17,24 @@ type ReportItem = {
   kategori: { nama: string } | { nama: string }[] | null;
 };
 
-const STATUS: Record<StatusLaporanType, { label: string; color: string }> = {
-  pending: { label: 'Menunggu verifikasi', color: '#B7791F' },
-  needs_information: { label: 'Perlu informasi', color: '#805AD5' },
-  verified: { label: 'Terverifikasi', color: '#2B6CB0' },
-  assigned: { label: 'Ditugaskan', color: '#2C5282' },
-  in_progress: { label: 'Sedang ditangani', color: '#C05621' },
-  resolved: { label: 'Selesai', color: '#2F855A' },
-  rejected: { label: 'Ditolak', color: '#C53030' },
+const STATUS: Record<StatusLaporanType, { label: string; color: string; bg: string }> = {
+  pending: { label: 'Menunggu verifikasi', color: '#8A6100', bg: '#FFF2D5' },
+  needs_information: { label: 'Perlu informasi', color: '#6B46C1', bg: '#EFE7FF' },
+  verified: { label: 'Terverifikasi', color: '#1E6A96', bg: '#E1F0FA' },
+  assigned: { label: 'Ditugaskan', color: '#1E6A96', bg: '#E1F0FA' },
+  in_progress: { label: 'Sedang ditangani', color: '#A85A0E', bg: '#FFEBD8' },
+  resolved: { label: 'Selesai', color: '#08745C', bg: '#DDF5EC' },
+  rejected: { label: 'Ditolak', color: '#A33A3F', bg: '#FBECEC' },
 };
+
+type FilterKey = 'all' | 'action' | 'progress' | 'resolved' | 'rejected';
+
+function matchesFilter(status: StatusLaporanType, filter: FilterKey) {
+  if (filter === 'all') return true;
+  if (filter === 'action') return status === 'pending' || status === 'needs_information';
+  if (filter === 'progress') return status === 'verified' || status === 'assigned' || status === 'in_progress';
+  return status === filter;
+}
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -34,14 +44,15 @@ function formatDate(value: string) {
 
 export default function RiwayatScreen() {
   const router = useRouter();
+  const onHeaderScroll = useHeaderScroll();
   const { session } = useAuth();
-  const { desktop } = useMasyarakatShell();
+  const { desktop, wide } = useMasyarakatShell();
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [rabByReport, setRabByReport] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | StatusLaporanType>('all');
+  const [statusFilter, setStatusFilter] = useState<FilterKey>('all');
 
   const loadReports = useCallback(async (isRefresh = false) => {
     if (!session?.user.id) {
@@ -90,7 +101,7 @@ export default function RiwayatScreen() {
       }
     } catch (error) {
       console.error('[Riwayat] Failed to load reports:', error);
-      setErrorMessage(error instanceof Error ? error.message : 'Gagal memuat riwayat. Periksa koneksi lalu coba lagi.');
+      setErrorMessage('Riwayat belum dapat dimuat. Periksa koneksi internet lalu coba lagi.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -101,28 +112,29 @@ export default function RiwayatScreen() {
     void loadReports();
   }, [loadReports]));
 
-  const filteredReports = statusFilter === 'all' ? reports : reports.filter((report) => report.status === statusFilter);
+  const filteredReports = reports.filter((report) => matchesFilter(report.status, statusFilter));
   const pad = desktop ? 40 : 16;
-  const filters: { key: 'all' | StatusLaporanType; label: string }[] = [
+  const filters: { key: FilterKey; label: string }[] = [
     { key: 'all', label: `Semua ${reports.length}` },
-    { key: 'pending', label: `Menunggu ${reports.filter((item) => item.status === 'pending').length}` },
-    { key: 'in_progress', label: `Diproses ${reports.filter((item) => item.status === 'in_progress').length}` },
+    { key: 'action', label: `Perlu tindakan ${reports.filter((item) => item.status === 'pending' || item.status === 'needs_information').length}` },
+    { key: 'progress', label: `Diproses ${reports.filter((item) => ['verified', 'assigned', 'in_progress'].includes(item.status)).length}` },
     { key: 'resolved', label: `Selesai ${reports.filter((item) => item.status === 'resolved').length}` },
     { key: 'rejected', label: `Ditolak ${reports.filter((item) => item.status === 'rejected').length}` },
   ];
 
   const renderItem = ({ item }: { item: ReportItem }) => {
-    const status = STATUS[item.status] ?? { label: item.status, color: '#64748B' };
+    const status = STATUS[item.status] ?? { label: item.status, color: '#64748B', bg: '#EFF4F8' };
     const rabNumber = rabByReport[item.id];
     return (
       <TouchableOpacity
         accessibilityRole="button"
+        accessibilityLabel={`Buka laporan ${item.kode_laporan || 'tanpa kode'}`}
         style={[styles.card, { padding: desktop ? 20 : 16 }, desktop && styles.cardDesktop]}
         onPress={() => router.push({ pathname: '/(masyarakat)/detail/[id]', params: { id: item.id } })}
       >
         <View style={styles.cardTop}>
           <Text style={styles.code}>{item.kode_laporan || 'Laporan'}</Text>
-          <Text style={[styles.status, { color: status.color }]}>{status.label}</Text>
+          <Text style={[styles.status, { color: status.color, backgroundColor: status.bg }]}>{status.label}</Text>
         </View>
         <Text style={styles.category}>{(Array.isArray(item.kategori) ? item.kategori[0]?.nama : item.kategori?.nama) ?? 'Kategori tidak tersedia'}</Text>
         <Text style={styles.description} numberOfLines={3}>{item.deskripsi}</Text>
@@ -133,7 +145,6 @@ export default function RiwayatScreen() {
             <Text style={styles.rabAlertText}>RAB sudah diterbitkan · {rabNumber}</Text>
           </View>
         )}
-        <Text style={styles.detailLink}>Lihat detail ›</Text>
       </TouchableOpacity>
     );
   };
@@ -146,10 +157,46 @@ export default function RiwayatScreen() {
         subtitle="Semua laporan yang pernah Anda kirim."
         note="Pilih laporan untuk melihat detail penanganannya."
       />
-      <View style={[styles.filters, { paddingHorizontal: pad }]}>
-        {filters.map((filter) => <TouchableOpacity key={filter.key} style={[styles.filter, statusFilter === filter.key && styles.filterActive]} onPress={() => setStatusFilter(filter.key)}><Text style={[styles.filterText, statusFilter === filter.key && styles.filterTextActive]}>{filter.label}</Text></TouchableOpacity>)}
+      {wide ? (
+        <View style={[styles.filtersWrap, styles.filtersWrapWide, { paddingHorizontal: pad }]}>
+          {filters.map((filter) => (
+            <TouchableOpacity
+              key={filter.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: statusFilter === filter.key }}
+              style={[styles.filter, statusFilter === filter.key && styles.filterActive]}
+              onPress={() => setStatusFilter(filter.key)}
+            >
+              <Text style={[styles.filterText, statusFilter === filter.key && styles.filterTextActive]}>{filter.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : (
+        <View style={styles.filtersWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filtersScroll}
+            contentContainerStyle={[styles.filters, { paddingHorizontal: pad }]}
+          >
+            {filters.map((filter) => (
+              <TouchableOpacity
+                key={filter.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: statusFilter === filter.key }}
+                style={[styles.filter, statusFilter === filter.key && styles.filterActive]}
+                onPress={() => setStatusFilter(filter.key)}
+              >
+                <Text style={[styles.filterText, statusFilter === filter.key && styles.filterTextActive]}>{filter.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+      <View style={[styles.resultHeading, { paddingHorizontal: pad }]}>
+        <Text style={styles.resultCount}>{filteredReports.length} laporan Anda</Text>
+        <Text style={styles.sortLabel}>Terbaru di atas</Text>
       </View>
-      <View style={[styles.resultHeading, { paddingHorizontal: pad }]}><Text style={styles.resultCount}>{filteredReports.length} laporan Anda</Text><Text style={styles.sortLabel}>Terbaru dahulu ↓</Text></View>
       {loading ? (
         <View style={styles.center}><ActivityIndicator size="large" color={C.primaryStrong} /><Text style={styles.muted}>Memuat riwayat laporan…</Text></View>
       ) : errorMessage ? (
@@ -172,7 +219,15 @@ export default function RiwayatScreen() {
           contentContainerStyle={[styles.list, { paddingHorizontal: pad }]}
           numColumns={desktop ? 2 : 1}
           columnWrapperStyle={desktop ? styles.columnWrapper : undefined}
+          onScroll={onHeaderScroll}
+          scrollEventThrottle={16}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadReports(true)} tintColor={C.primaryStrong} />}
+          ListEmptyComponent={(
+            <View style={styles.filterEmpty}>
+              <Text style={styles.emptyTitle}>Tidak ada laporan</Text>
+              <Text style={styles.muted}>Belum ada laporan pada filter ini.</Text>
+            </View>
+          )}
         />
       )}
     </View>
@@ -181,14 +236,18 @@ export default function RiwayatScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingTop: 16, paddingBottom: 2 },
-  filter: { height: 36, alignSelf: 'center', paddingHorizontal: 14, borderRadius: CITIZEN_RADIUS.pill, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, justifyContent: 'center' },
+  filtersWrap: { flexShrink: 0, paddingTop: 18, paddingBottom: 4 },
+  filtersWrapWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  filtersScroll: { flexGrow: 0, flexShrink: 0 },
+  filters: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  filter: { minHeight: 44, alignSelf: 'center', paddingHorizontal: 16, borderRadius: CITIZEN_RADIUS.pill, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, justifyContent: 'center' },
   filterActive: { backgroundColor: C.primarySoft, borderColor: '#B9DDF8' },
-  filterText: { color: '#49647C', fontSize: 11 },
+  filterText: { color: '#49647C', fontSize: 12 },
   filterTextActive: { color: C.text, fontWeight: '700' },
   resultHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 14, marginBottom: 14, flexWrap: 'wrap' },
   resultCount: { color: C.text, fontSize: 13, fontWeight: '700' },
-  sortLabel: { color: C.muted, fontSize: 10 },
+  sortLabel: { color: C.muted, fontSize: 11 },
+  filterEmpty: { paddingVertical: 32, alignItems: 'center' },
   list: { paddingTop: 3, paddingBottom: 24, gap: 16, width: '100%' },
   columnWrapper: { gap: 16 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 28 },
@@ -209,5 +268,4 @@ const styles = StyleSheet.create({
   rabAlert: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingVertical: 9, paddingHorizontal: 11, borderRadius: CITIZEN_RADIUS.inner, backgroundColor: '#DDF0FF', borderWidth: 1, borderColor: '#BEE0FA' },
   rabAlertDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.primaryStrong },
   rabAlertText: { color: C.primaryStrong, fontSize: 11.5, fontWeight: '700', flexShrink: 1, lineHeight: 16 },
-  detailLink: { color: C.text, fontWeight: '700', marginTop: 14, textAlign: 'right', fontSize: 12 },
 });
