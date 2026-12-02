@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { AdminPageFooter, AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_CARD_SHADOW } from '@/lib/theme';
 import { describeError, formatDateTime } from '@/lib/laporan-ui';
 import { fetchRabForAdmin, formatRupiah, RAB_BUCKET, type RabForAdmin } from '@/lib/rab';
 
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
   loadingText: { color: C.textMuted, fontSize: 13, marginTop: 10 },
   title: { color: C.text, fontSize: 23, fontWeight: '800' },
   subtitle: { color: C.textMuted, fontSize: 13, lineHeight: 20, marginTop: 6, marginBottom: 14 },
-  card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 18, marginTop: 20 },
+  card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 18, marginTop: 20, ...ADMIN_CARD_SHADOW },
   field: { marginBottom: 13 },
   fieldLabel: { color: C.textBody, fontWeight: '700', fontSize: 13, marginBottom: 6 },
   input: { borderWidth: 1, borderColor: C.borderInput, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, minHeight: 44, color: C.text, backgroundColor: C.inputBg },

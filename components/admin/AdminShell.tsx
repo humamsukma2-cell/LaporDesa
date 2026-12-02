@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { CollapsibleHeader } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C, ADMIN_RADIUS as R } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_RADIUS as R, ADMIN_CARD_SHADOW } from '@/lib/theme';
 
 export type AdminSection = 'dashboard' | 'daftar-laporan';
 
@@ -299,7 +299,7 @@ const styles = StyleSheet.create({
   pageFooter: { marginTop: 24, marginHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E0EAE5', flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   footerText: { color: '#7B8A85', fontSize: 10 },
 
-  panel: { backgroundColor: C.surface, padding: 20, borderRadius: R.lg, borderWidth: 1, borderColor: C.border },
+  panel: { backgroundColor: C.surface, padding: 20, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 22, marginBottom: 12 },
   sectionTitleRowFirst: { marginTop: 0 },
   sectionTitleBar: { width: 3, height: 17, borderRadius: 2, backgroundColor: C.primary },

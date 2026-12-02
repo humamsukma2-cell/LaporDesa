@@ -1,5 +1,5 @@
 export const CITIZEN_COLORS = {
-  background: '#F3F8FD',
+  background: '#FFFFFF',
   backgroundEnd: '#F8FBFF',
   surface: '#FFFFFF',
   surfaceSubtle: '#F7FAFE',
@@ -36,10 +36,10 @@ export const CITIZEN_COLORS = {
 /** Shadow kartu utama masyarakat: sangat lembut dan konsisten di web maupun native. */
 export const CITIZEN_CARD_SHADOW = {
   shadowColor: '#2F5D7E',
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.06,
-  shadowRadius: 12,
-  elevation: 2,
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.1,
+  shadowRadius: 18,
+  elevation: 4,
 } as const;
 
 export const CITIZEN_RADIUS = {

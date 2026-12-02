@@ -6,7 +6,7 @@
  * memakai palet yang sama.
  */
 export const ADMIN_COLORS = {
-  background: '#F4F8F6',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
   surfaceMuted: '#F2F6F4',
   border: '#DCE7E2',
@@ -45,6 +45,15 @@ export const ADMIN_RADIUS = {
   md: 10,
   lg: 12,
   pill: 999,
+} as const;
+
+/** Shadow kartu utama admin agar tetap terlihat timbul di atas latar putih. */
+export const ADMIN_CARD_SHADOW = {
+  shadowColor: '#7A948B',
+  shadowOffset: { width: 0, height: 6 },
+  shadowOpacity: 0.1,
+  shadowRadius: 18,
+  elevation: 4,
 } as const;
 
 /** Tinggi header mobile pada shell admin (tombol menu + brand). */

@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { STATUS_META, STATUS_ORDER, categoryName, describeError, formatDateTime, statusMeta } from '@/lib/laporan-ui';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_CARD_SHADOW } from '@/lib/theme';
 import type { StatusLaporanType } from '@/types';
 
 type ReportItem = {
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   retryButton: { backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 9, marginTop: 16, minHeight: 44, justifyContent: 'center' },
   retryText: { color: C.onPrimary, fontWeight: '700' },
 
-  card: { backgroundColor: C.surface, borderRadius: 12, padding: 17, borderWidth: 1, borderColor: C.border },
+  card: { backgroundColor: C.surface, borderRadius: 12, padding: 17, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   cardDesktop: { flex: 1 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   code: { color: C.text, fontSize: 15, fontWeight: '800', flexShrink: 1 },

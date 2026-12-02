@@ -3,7 +3,7 @@
  * Dipakai oleh PetugasShell dan seluruh layar petugas agar konsisten.
  */
 export const PETUGAS_COLORS = {
-  background: '#F1F6F9',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
   surfaceMuted: '#F6FAFC',
   surfaceSoft: '#EAF3F7',
@@ -62,17 +62,17 @@ export const PETUGAS_RADIUS = {
 export const PETUGAS_CARD_SHADOW = {
   shadowColor: PETUGAS_COLORS.shadow,
   shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.09,
-  shadowRadius: 20,
-  elevation: 3,
+  shadowOpacity: 0.12,
+  shadowRadius: 24,
+  elevation: 5,
 } as const;
 
 export const PETUGAS_SOFT_SHADOW = {
   shadowColor: PETUGAS_COLORS.shadow,
-  shadowOffset: { width: 0, height: 4 },
-  shadowOpacity: 0.07,
-  shadowRadius: 12,
-  elevation: 2,
+  shadowOffset: { width: 0, height: 5 },
+  shadowOpacity: 0.09,
+  shadowRadius: 16,
+  elevation: 3,
 } as const;
 
 /** Shadow lembut untuk floating bottom navigation. */

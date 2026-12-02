@@ -17,7 +17,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_CARD_SHADOW } from '@/lib/theme';
 import {
   DEFAULT_KONFIGURASI_PRIORITAS,
   PRIORITY_META,
@@ -745,7 +745,7 @@ const styles = StyleSheet.create({
   statusLabel: { color: '#475569', fontSize: 12, letterSpacing: 0.2 },
   statusValue: { fontSize: 17, fontWeight: '800', marginTop: 4 },
   sectionTitle: { color: C.text, fontWeight: '800', fontSize: 17, marginTop: 24, marginBottom: 10 },
-  card: { backgroundColor: C.surface, padding: 15, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: C.border },
+  card: { backgroundColor: C.surface, padding: 15, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   infoLabel: { color: C.textSubtle, fontSize: 11.5, marginBottom: 5, marginTop: 4, letterSpacing: 0.2 },
   body: { color: C.textBody, fontSize: 14, lineHeight: 21 },
   link: { color: C.primary, fontWeight: '700', marginTop: 9 },
@@ -754,7 +754,7 @@ const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 1, borderRadius: 8 },
   photoUnavailable: { alignItems: 'center', justifyContent: 'center', padding: 8 },
   photoCaption: { color: C.textSubtle, fontSize: 12, margin: 6, lineHeight: 17 },
-  actionBox: { backgroundColor: C.surface, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: C.border, marginBottom: 10 },
+  actionBox: { backgroundColor: C.surface, padding: 16, borderRadius: 12, borderWidth: 1, borderColor: C.border, marginBottom: 10, ...ADMIN_CARD_SHADOW },
   actionRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   actionButton: { flexGrow: 1, minWidth: 92, minHeight: 44, paddingHorizontal: 12, paddingVertical: 11, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   verifyButton: { backgroundColor: C.primary },

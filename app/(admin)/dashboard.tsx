@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_CARD_SHADOW } from '@/lib/theme';
 import { STATUS_META, STATUS_ORDER, describeError } from '@/lib/laporan-ui';
 import type { StatusLaporanType, TingkatType } from '@/types';
 
@@ -174,14 +174,14 @@ const styles = StyleSheet.create({
   errorText: { color: C.danger, lineHeight: 20 },
   retryText: { color: C.primary, fontWeight: '700', marginTop: 8 },
   metricGrid: { paddingHorizontal: 20, paddingTop: 22, flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  metricCard: { flexGrow: 1, flexBasis: 250, minHeight: 158, backgroundColor: C.surface, padding: 19, borderRadius: 12, borderWidth: 1, borderColor: C.border },
+  metricCard: { flexGrow: 1, flexBasis: 250, minHeight: 158, backgroundColor: C.surface, padding: 19, borderRadius: 12, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   attentionMetric: { borderColor: '#E9DFCD' }, completedMetric: { borderColor: C.primarySoftBorder },
   metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, totalLabel: { color: C.textSubtle, fontSize: 13, fontWeight: '500' },
   metricIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.primarySoft, justifyContent: 'center', alignItems: 'center' }, metricIconText: { color: '#16705D', fontSize: 20 },
   warningIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.warningSoft, justifyContent: 'center', alignItems: 'center' }, warningIconText: { color: C.warning, fontWeight: '900', fontSize: 18 },
   successIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.successSoft, justifyContent: 'center', alignItems: 'center' }, successIconText: { color: C.success, fontWeight: '900', fontSize: 18 },
   totalValue: { color: '#19342F', fontSize: 36, fontWeight: '800', marginTop: 1 }, attentionValue: { color: '#19342F', fontSize: 36, fontWeight: '800', marginTop: 1 }, metricHint: { color: C.textMuted, fontSize: 11, marginTop: 'auto', paddingTop: 12 },
-  panel: { backgroundColor: C.surface, marginHorizontal: 20, marginTop: 18, padding: 20, borderRadius: 12, borderWidth: 1, borderColor: C.border },
+  panel: { backgroundColor: C.surface, marginHorizontal: 20, marginTop: 18, padding: 20, borderRadius: 12, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   panelTitle: { color: C.text, fontSize: 17, fontWeight: '800' }, panelHint: { color: C.textMuted, fontSize: 12, marginTop: 5, marginBottom: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, gridDesktop: { gap: 12 }, gridTablet: { gap: 10 },
   countCard: { flexGrow: 1, flexBasis: 180, minHeight: 98, padding: 14, borderRadius: 10 }, countCardNeutral: { backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.borderSoft },

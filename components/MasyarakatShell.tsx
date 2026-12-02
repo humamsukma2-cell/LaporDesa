@@ -26,7 +26,7 @@ import { CITIZEN_BOTTOM_NAV_SHADOW, CITIZEN_CARD_SHADOW } from '@/lib/masyarakat
  */
 
 const M = {
-  background: '#F3F8FD',
+  background: '#FFFFFF',
   surface: '#FFFFFF',
   border: '#DCE9F4',
   borderSoft: '#EAF2F9',
