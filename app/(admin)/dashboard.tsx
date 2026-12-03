@@ -127,11 +127,11 @@ export default function DashboardAdminScreen() {
                 key={status}
                 accessibilityRole="button"
                 accessibilityLabel={`${STATUS_META[status].label}, ${counts[status]} laporan`}
-                style={[styles.countCard, styles.countCardNeutral]}
+                style={[styles.countCard, { borderLeftColor: STATUS_META[status].color }]}
                 onPress={() => router.push({ pathname: '/(admin)/daftar-laporan', params: { status } })}
               >
-                <View style={styles.statusLabelRow}><View style={[styles.statusDot, { backgroundColor: STATUS_META[status].color }]} /><Text style={[styles.countLabel, { color: '#243B39' }]}>{STATUS_META[status].label}</Text></View>
-                <View style={styles.statusCountRow}><Text style={[styles.countValue, { color: '#1B3430' }]}>{counts[status]}</Text><Text style={styles.statusUnit}>laporan</Text></View>
+                <View style={styles.statusLabelRow}><View style={[styles.statusDot, { backgroundColor: STATUS_META[status].color }]} /><Text style={styles.countLabel}>{STATUS_META[status].label}</Text></View>
+                <View style={styles.statusCountRow}><Text style={styles.countValue}>{counts[status]}</Text><Text style={styles.statusUnit}>laporan</Text></View>
               </TouchableOpacity>
             ))}
           </View>
@@ -185,9 +185,9 @@ const styles = StyleSheet.create({
   panel: { backgroundColor: C.surface, marginHorizontal: 20, marginTop: 18, padding: 20, borderRadius: 12, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   panelTitle: { color: C.text, fontSize: 17, fontWeight: '800' }, panelHint: { color: C.textMuted, fontSize: 12, marginTop: 5, marginBottom: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, gridDesktop: { gap: 12 }, gridTablet: { gap: 10 },
-  countCard: { flexGrow: 1, flexBasis: 180, minHeight: 98, padding: 14, borderRadius: 10 }, countCardNeutral: { backgroundColor: C.surfaceMuted, borderWidth: 1, borderColor: C.borderSoft },
+  countCard: { flexGrow: 1, flexBasis: 180, minHeight: 98, padding: 14, borderRadius: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.borderSoft, borderLeftWidth: 3 },
   statusLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 7 }, statusDot: { width: 7, height: 7, borderRadius: 4 },
-  countValue: { fontSize: 26, fontWeight: '800' }, countLabel: { fontSize: 12, fontWeight: '600' }, statusCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 9, marginTop: 13 }, statusUnit: { color: C.textMuted, fontSize: 11 },
+  countValue: { color: C.text, fontSize: 26, fontWeight: '800' }, countLabel: { color: C.textBody, fontSize: 12, fontWeight: '600' }, statusCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 9, marginTop: 13 }, statusUnit: { color: C.textMuted, fontSize: 11 },
   priorityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   priorityCard: { flexGrow: 1, flexBasis: 190, backgroundColor: C.surface, paddingVertical: 8, minWidth: 0 }, priorityTop: { flexDirection: 'row', alignItems: 'center', gap: 8 }, priorityDot: { width: 7, height: 7, borderRadius: 4 },
   priorityValue: { color: C.text, fontSize: 26, fontWeight: '800' }, priorityLabel: { color: '#243B39', fontSize: 13, fontWeight: '500' }, priorityMetric: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 8 }, priorityUnit: { color: C.textMuted, fontSize: 11 }, priorityPercent: { color: C.textSubtle, fontSize: 11.5, marginLeft: 'auto' },
