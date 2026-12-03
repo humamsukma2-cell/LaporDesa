@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { signUp } from '@/lib/auth';
-import { AuthButton, AuthField, AuthNotice, AuthShell, authStyles } from '@/components/AuthShell';
+import { AuthButton, AuthField, AuthNotice, AuthPasswordToggle, AuthShell, authStyles } from '@/components/AuthShell';
+
+type RegisterFieldErrors = {
+  nama?: string;
+  email?: string;
+  password?: string;
+  confirmPassword?: string;
+};
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -13,25 +20,38 @@ export default function RegisterScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
   const [success, setSuccess] = useState(false);
 
   async function handleRegister() {
     const normalizedName = nama.trim();
     const normalizedEmail = email.trim();
+    const nextErrors: RegisterFieldErrors = {};
 
-    if (!normalizedName || !normalizedEmail || !password || !confirmPassword) {
-      setErrorMessage('Semua kolom harus diisi.');
-      return;
+    if (!normalizedName) {
+      nextErrors.nama = 'Nama lengkap wajib diisi.';
     }
-    if (password.length < 6) {
-      setErrorMessage('Kata sandi minimal 6 karakter.');
-      return;
+    if (!normalizedEmail) {
+      nextErrors.email = 'Email wajib diisi.';
     }
-    if (password !== confirmPassword) {
-      setErrorMessage('Kata sandi dan konfirmasi tidak sama.');
+    if (!password) {
+      nextErrors.password = 'Kata sandi wajib diisi.';
+    } else if (password.length < 6) {
+      nextErrors.password = 'Kata sandi minimal 6 karakter.';
+    }
+    if (!confirmPassword) {
+      nextErrors.confirmPassword = 'Ulangi kata sandi wajib diisi.';
+    } else if (password !== confirmPassword) {
+      nextErrors.confirmPassword = 'Konfirmasi kata sandi tidak sama.';
+    }
+
+    if (nextErrors.nama || nextErrors.email || nextErrors.password || nextErrors.confirmPassword) {
+      setFieldErrors(nextErrors);
+      setErrorMessage('');
       return;
     }
 
+    setFieldErrors({});
     setErrorMessage('');
     setLoading(true);
     try {
@@ -39,11 +59,12 @@ export default function RegisterScreen() {
       setSuccess(true);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : '';
-      setErrorMessage(
-        message.toLowerCase().includes('already registered')
-          ? 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.'
-          : message || 'Terjadi kesalahan saat mendaftar. Silakan coba lagi.'
-      );
+      if (message.toLowerCase().includes('already registered')) {
+        setFieldErrors({ email: 'Email ini sudah terdaftar. Silakan masuk atau gunakan email lain.' });
+        setErrorMessage('');
+      } else {
+        setErrorMessage(message || 'Terjadi kesalahan saat mendaftar. Silakan coba lagi.');
+      }
     } finally {
       setLoading(false);
     }
@@ -85,7 +106,12 @@ export default function RegisterScreen() {
           label="Nama lengkap"
           placeholder="Nama sesuai KTP"
           value={nama}
-          onChangeText={setNama}
+          onChangeText={(value) => {
+            setNama(value);
+            setErrorMessage('');
+            if (fieldErrors.nama) setFieldErrors((current) => ({ ...current, nama: undefined }));
+          }}
+          error={fieldErrors.nama}
           autoCapitalize="words"
           returnKeyType="next"
           editable={!loading}
@@ -95,7 +121,12 @@ export default function RegisterScreen() {
           label="Email"
           placeholder="nama@email.com"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => {
+            setEmail(value);
+            setErrorMessage('');
+            if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
+          }}
+          error={fieldErrors.email}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -107,7 +138,14 @@ export default function RegisterScreen() {
           label="Kata sandi"
           placeholder="Minimal 6 karakter"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => {
+            setPassword(value);
+            setErrorMessage('');
+            if (fieldErrors.password || fieldErrors.confirmPassword) {
+              setFieldErrors((current) => ({ ...current, password: undefined, confirmPassword: undefined }));
+            }
+          }}
+          error={fieldErrors.password}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           autoCorrect={false}
@@ -115,14 +153,10 @@ export default function RegisterScreen() {
           editable={!loading}
           hint="Gunakan kombinasi yang mudah Anda ingat."
           rightSlot={(
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-              style={authStyles.passwordToggle}
+            <AuthPasswordToggle
+              visible={showPassword}
               onPress={() => setShowPassword((current) => !current)}
-            >
-              <Text style={authStyles.passwordToggleText}>{showPassword ? 'Sembunyikan' : 'Lihat'}</Text>
-            </TouchableOpacity>
+            />
           )}
         />
 
@@ -130,7 +164,12 @@ export default function RegisterScreen() {
           label="Ulangi kata sandi"
           placeholder="Masukkan ulang kata sandi"
           value={confirmPassword}
-          onChangeText={setConfirmPassword}
+          onChangeText={(value) => {
+            setConfirmPassword(value);
+            setErrorMessage('');
+            if (fieldErrors.confirmPassword) setFieldErrors((current) => ({ ...current, confirmPassword: undefined }));
+          }}
+          error={fieldErrors.confirmPassword}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           autoCorrect={false}

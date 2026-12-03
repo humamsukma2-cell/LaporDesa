@@ -17,6 +17,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Feather from '@expo/vector-icons/Feather';
 import { AUTH_CARD_SHADOW, AUTH_COLORS as C, AUTH_RADIUS as R } from '@/lib/auth-theme';
 
 type AuthShellProps = {
@@ -189,13 +190,14 @@ export function AuthShell({ mode, children }: AuthShellProps) {
 type AuthFieldProps = TextInputProps & {
   label: string;
   hint?: string;
+  error?: string;
   rightSlot?: React.ReactNode;
   containerStyle?: object;
   inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>;
 };
 
-/** Input dengan label kecil, fokus hijau, dan slot aksi (mis. lihat kata sandi). */
-export function AuthField({ label, hint, rightSlot, containerStyle, style, inputRef, onFocus, onBlur, ...props }: AuthFieldProps) {
+/** Input dengan label kecil, fokus hijau, error per field, dan slot aksi (mis. lihat kata sandi). */
+export function AuthField({ label, hint, error, rightSlot, containerStyle, style, inputRef, onFocus, onBlur, ...props }: AuthFieldProps) {
   const [focused, setFocused] = useState(false);
   const localInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const scrollToInput = useAuthFormScroll();
@@ -214,7 +216,7 @@ export function AuthField({ label, hint, rightSlot, containerStyle, style, input
   return (
     <View style={[styles.field, containerStyle]}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
+      <View style={[styles.inputWrap, focused && styles.inputWrapFocused, !!error && styles.inputWrapError]}>
         <TextInput
           {...props}
           ref={assignInputRef}
@@ -238,8 +240,62 @@ export function AuthField({ label, hint, rightSlot, containerStyle, style, input
         />
         {rightSlot}
       </View>
-      {!!hint && <Text style={styles.fieldHint}>{hint}</Text>}
+      {!!error ? (
+        <Text style={styles.fieldError} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : !!hint ? (
+        <Text style={styles.fieldHint}>{hint}</Text>
+      ) : null}
     </View>
+  );
+}
+
+export function AuthPasswordToggle({
+  visible,
+  onPress,
+}: {
+  visible: boolean;
+  onPress: () => void;
+}) {
+  const revealAnim = useRef(new Animated.Value(1)).current;
+
+  function handlePress() {
+    revealAnim.setValue(0);
+    Animated.timing(revealAnim, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+    onPress();
+  }
+
+  return (
+    <Animated.View
+      style={{
+        opacity: revealAnim,
+        transform: [
+          {
+            translateY: revealAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [2, 0],
+            }),
+          },
+        ],
+      }}
+    >
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={visible ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
+        accessibilityHint="Mengubah tampilan kata sandi"
+        style={authStyles.passwordToggle}
+        hitSlop={4}
+        onPress={handlePress}
+      >
+        <Feather name={visible ? 'eye-off' : 'eye'} size={19} color={C.sage} />
+      </TouchableOpacity>
+    </Animated.View>
   );
 }
 
@@ -317,13 +373,11 @@ export const authStyles = StyleSheet.create({
   switchLink: { color: C.forest, fontSize: 13.5, fontWeight: '800' },
   helperText: { color: C.textMuted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 14 },
   passwordToggle: {
-    minWidth: 58,
+    width: 48,
     minHeight: 44,
-    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  passwordToggleText: { color: C.sage, fontSize: 12, fontWeight: '800' },
 });
 
 const styles = StyleSheet.create({
@@ -477,6 +531,7 @@ const styles = StyleSheet.create({
     paddingLeft: 14,
   },
   inputWrapFocused: { borderColor: C.forest, backgroundColor: C.white },
+  inputWrapError: { borderColor: C.danger, backgroundColor: C.dangerSoft },
   input: {
     flex: 1,
     minWidth: 0,
@@ -486,6 +541,7 @@ const styles = StyleSheet.create({
     paddingRight: 12,
   },
   fieldHint: { color: C.textMuted, fontSize: 11.5, lineHeight: 17, marginTop: 6 },
+  fieldError: { color: C.danger, fontSize: 11.5, lineHeight: 17, marginTop: 6, fontWeight: '600' },
 
   button: {
     minHeight: 52,

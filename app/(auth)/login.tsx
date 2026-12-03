@@ -1,30 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Animated,
-  Easing,
-  Platform,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { signIn } from '@/lib/auth';
 import { useAuth } from '@/contexts/AuthContext';
-import { AuthButton, AuthField, AuthNotice, AuthShell, authStyles } from '@/components/AuthShell';
+import { AuthButton, AuthField, AuthNotice, AuthPasswordToggle, AuthShell, authStyles } from '@/components/AuthShell';
 
-const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+type LoginFieldErrors = {
+  email?: string;
+  password?: string;
+};
 
 export default function LoginScreen() {
   const router = useRouter();
   const { profile, profileError } = useAuth();
   const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const revealAnim = useRef(new Animated.Value(1)).current;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
 
   useEffect(() => {
     if (!profile) return;
@@ -43,11 +38,21 @@ export default function LoginScreen() {
 
   async function handleLogin() {
     const normalizedEmail = email.trim();
-    if (!normalizedEmail || !password) {
-      setErrorMessage('Email dan kata sandi harus diisi.');
+    const nextErrors: LoginFieldErrors = {};
+
+    if (!normalizedEmail) {
+      nextErrors.email = 'Email wajib diisi.';
+    }
+    if (!password) {
+      nextErrors.password = 'Kata sandi wajib diisi.';
+    }
+    if (nextErrors.email || nextErrors.password) {
+      setFieldErrors(nextErrors);
+      setErrorMessage('');
       return;
     }
 
+    setFieldErrors({});
     setErrorMessage('');
     setLoading(true);
     try {
@@ -69,17 +74,6 @@ export default function LoginScreen() {
     }
   }
 
-  function togglePassword() {
-    setShowPassword((current) => !current);
-    revealAnim.setValue(0);
-    Animated.timing(revealAnim, {
-      toValue: 1,
-      duration: 200,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: USE_NATIVE_DRIVER,
-    }).start();
-  }
-
   const visibleError = errorMessage || profileError;
 
   return (
@@ -98,7 +92,12 @@ export default function LoginScreen() {
           label="Email"
           placeholder="nama@email.com"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={(value) => {
+            setEmail(value);
+            setErrorMessage('');
+            if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
+          }}
+          error={fieldErrors.email}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -111,7 +110,12 @@ export default function LoginScreen() {
           label="Kata sandi"
           placeholder="Masukkan kata sandi"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={(value) => {
+            setPassword(value);
+            setErrorMessage('');
+            if (fieldErrors.password) setFieldErrors((current) => ({ ...current, password: undefined }));
+          }}
+          error={fieldErrors.password}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           autoCorrect={false}
@@ -120,31 +124,10 @@ export default function LoginScreen() {
           inputRef={passwordRef}
           onSubmitEditing={() => void handleLogin()}
           rightSlot={(
-            <Animated.View
-              style={{
-                opacity: revealAnim,
-                transform: [
-                  {
-                    translateY: revealAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [4, 0],
-                    }),
-                  },
-                ],
-              }}
-            >
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'}
-                accessibilityHint="Mengubah tampilan kata sandi"
-                style={authStyles.passwordToggle}
-                onPress={togglePassword}
-              >
-                <Text style={authStyles.passwordToggleText}>
-                  {showPassword ? 'Sembunyikan' : 'Lihat'}
-                </Text>
-              </TouchableOpacity>
-            </Animated.View>
+            <AuthPasswordToggle
+              visible={showPassword}
+              onPress={() => setShowPassword((current) => !current)}
+            />
           )}
         />
       </View>
