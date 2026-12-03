@@ -29,6 +29,9 @@ const MAX_IMAGE_BYTES = FOTO_CONFIG.MAX_SIZE_TOTAL;
 const MAX_IMAGE_COUNT = 3;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png'];
 type SelectedPhoto = { uri: string; mimeType: string; size: number };
+type FeatherIconName = React.ComponentProps<typeof Feather>['name'];
+type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
+type LocationStatus = 'idle' | 'loading' | 'saved' | 'unavailable';
 type SupabaseLikeError = {
   message?: string;
   code?: string;
@@ -43,6 +46,61 @@ const urgencies: { value: TingkatType; label: string; description: string }[] = 
   { value: 'sangat_tinggi', label: 'Sangat tinggi', description: 'Darurat dan berisiko menimbulkan korban.' },
 ];
 
+const BADGE_TONES = {
+  neutral: { backgroundColor: C.surfaceSubtle, borderColor: C.cardBorder, color: C.muted },
+  info: { backgroundColor: C.primarySoft, borderColor: C.primarySoftDeep, color: C.primaryStrong },
+  success: { backgroundColor: C.successSoft, borderColor: '#BFE7D4', color: C.success },
+  warning: { backgroundColor: C.warningSoft, borderColor: '#F0DDB4', color: C.warning },
+  danger: { backgroundColor: C.dangerSoft, borderColor: '#F2C9CF', color: C.danger },
+} as const;
+
+function StatusBadge({
+  icon,
+  label,
+  tone = 'neutral',
+  loading = false,
+}: {
+  icon: FeatherIconName;
+  label: string;
+  tone?: BadgeTone;
+  loading?: boolean;
+}) {
+  const palette = BADGE_TONES[tone];
+  return (
+    <View style={[styles.badge, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }]}>
+      {loading
+        ? <ActivityIndicator size="small" color={palette.color} />
+        : <Feather name={icon} size={13} color={palette.color} />}
+      <Text style={[styles.badgeText, { color: palette.color }]} numberOfLines={1}>{label}</Text>
+    </View>
+  );
+}
+
+function SectionHeader({
+  step,
+  title,
+  hint,
+  icon,
+}: {
+  step: string;
+  title: string;
+  hint: string;
+  icon: FeatherIconName;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={styles.sectionIcon}>
+        <Feather name={icon} size={18} color={C.primaryStrong} />
+      </View>
+      <View style={styles.sectionHeading}>
+        <Text style={styles.sectionKicker}>BAGIAN {step}</Text>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionHint}>{hint}</Text>
+      </View>
+    </View>
+  );
+}
+
 export default function BuatLaporanScreen() {
   const router = useRouter();
   const onHeaderScroll = useHeaderScroll();
@@ -55,6 +113,7 @@ export default function BuatLaporanScreen() {
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
   const [locationMessage, setLocationMessage] = useState('Lokasi GPS belum diambil (opsional).');
+  const [locationStatus, setLocationStatus] = useState<LocationStatus>('idle');
   const [formFeedback, setFormFeedback] = useState<{ type: 'error' | 'success'; message: string } | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -66,6 +125,23 @@ export default function BuatLaporanScreen() {
   const detailDone = Boolean(category && description.trim() && urgency);
   const locationDone = Boolean(photos.length > 0 && landmark.trim());
   const selectedUrgency = urgencies.find((item) => item.value === urgency);
+
+  const photoBadge: { icon: FeatherIconName; tone: BadgeTone; label: string } = fieldErrors.photos
+    ? { icon: 'alert-circle', tone: 'danger', label: 'Foto wajib ditambahkan' }
+    : photos.length === 0
+      ? { icon: 'image', tone: 'neutral', label: 'Belum ada foto' }
+      : photos.length >= MAX_IMAGE_COUNT
+        ? { icon: 'check-circle', tone: 'success', label: `${MAX_IMAGE_COUNT}/${MAX_IMAGE_COUNT} foto maksimal` }
+        : { icon: 'check-circle', tone: 'success', label: `${photos.length}/${MAX_IMAGE_COUNT} foto siap` };
+
+  const accuracy = location?.coords.accuracy;
+  const locationBadge: { icon: FeatherIconName; tone: BadgeTone; label: string } = locationStatus === 'saved'
+    ? { icon: 'check-circle', tone: 'success', label: accuracy != null ? `GPS tersimpan · ±${Math.round(accuracy)} m` : 'GPS tersimpan' }
+    : locationStatus === 'loading'
+      ? { icon: 'navigation', tone: 'info', label: 'Mengambil lokasi…' }
+      : locationStatus === 'unavailable'
+        ? { icon: 'alert-circle', tone: 'warning', label: 'GPS tidak tersedia' }
+        : { icon: 'map-pin', tone: 'neutral', label: 'Belum diambil' };
 
   function showError(title: string, message: string) {
     setFormFeedback({ type: 'error', message: `${title}: ${message}` });
@@ -110,6 +186,7 @@ export default function BuatLaporanScreen() {
     setPhotos([]);
     setLocation(null);
     setLocationMessage('Lokasi GPS belum diambil (opsional).');
+    setLocationStatus('idle');
     setFormFeedback(null);
     setFieldErrors({});
     setSuccessReport(null);
@@ -182,20 +259,24 @@ export default function BuatLaporanScreen() {
   }
 
   async function captureLocation() {
+    setLocationStatus('loading');
     setLocationMessage('Memeriksa izin lokasi…');
     try {
       const permission = await Location.requestForegroundPermissionsAsync();
       if (!permission.granted) {
         setLocation(null);
+        setLocationStatus('unavailable');
         setLocationMessage('Izin lokasi ditolak. GPS opsional; patokan lokasi tetap wajib diisi. Anda dapat mengaktifkan izin di pengaturan HP lalu mencoba lagi.');
         return;
       }
       const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
       setLocation(current);
+      setLocationStatus('saved');
       setLocationMessage(`GPS tersimpan: ${current.coords.latitude.toFixed(6)}, ${current.coords.longitude.toFixed(6)} (akurasi ±${Math.round(current.coords.accuracy ?? 0)} m). GPS hanya informasi tambahan.`);
     } catch (error) {
       console.error('[BuatLaporan] Failed to get location:', error);
       setLocation(null);
+      setLocationStatus('unavailable');
       setLocationMessage('Lokasi GPS tidak tersedia. GPS opsional; patokan teks tetap wajib diisi.');
     }
   }
@@ -387,7 +468,7 @@ export default function BuatLaporanScreen() {
               <View style={[styles.stepCircle, detailDone && !locationDone && styles.stepCircleActive, locationDone && styles.stepCircleDone]}>
                 {locationDone ? <Feather name="check" size={18} color={C.success} /> : <Text style={[styles.stepCircleText, detailDone && styles.stepCircleTextActive]}>2</Text>}
               </View>
-              <Text style={[styles.stepLabel, locationDone && styles.stepLabelDone]}>Foto & lokasi</Text>
+              <Text style={[styles.stepLabel, locationDone && styles.stepLabelDone]}>Lokasi & bukti</Text>
             </View>
             <View style={styles.stepLine} />
             <View style={styles.step}>
@@ -398,7 +479,7 @@ export default function BuatLaporanScreen() {
             </View>
             <View style={styles.stepNote}>
               <Text style={styles.stepNoteTitle}>Sampaikan dengan jelas.</Text>
-              <Text style={styles.stepNoteText}>Lengkapi detail, foto, dan patokan lokasi, lalu kirim.</Text>
+              <Text style={styles.stepNoteText}>Lengkapi detail laporan, bukti foto, dan patokan lokasi, lalu kirim.</Text>
             </View>
           </View>
 
@@ -410,8 +491,12 @@ export default function BuatLaporanScreen() {
 
           <View style={[styles.formColumns, !desktop && styles.formColumnsMobile]}>
             <View style={[styles.formPanel, { padding: desktop ? 22 : 16 }, desktop && styles.formPanelDesktop]}>
-              <Text style={styles.panelTitle}>01 Detail laporan</Text>
-              <Text style={styles.panelHint}>Ceritakan masalah di sekitar Anda. Tanda * wajib diisi.</Text>
+              <SectionHeader
+                step="01"
+                title="Detail laporan"
+                hint="Ceritakan masalah di sekitar Anda. Tanda * wajib diisi."
+                icon="edit-3"
+              />
 
               <Text style={styles.label}>Kategori *</Text>
               <View style={styles.optionList}>
@@ -475,9 +560,17 @@ export default function BuatLaporanScreen() {
             </View>
 
             <View style={[styles.formPanel, { padding: desktop ? 22 : 16 }, desktop && styles.formPanelDesktop]}>
-              <Text style={styles.panelTitle}>02 Foto & lokasi</Text>
+              <SectionHeader
+                step="02"
+                title="Lokasi & bukti"
+                hint="Foto dan patokan lokasi wajib. GPS hanya informasi tambahan."
+                icon="map-pin"
+              />
 
-              <Text style={styles.label}>Foto kerusakan *</Text>
+              <View style={styles.fieldLabelRow}>
+                <Text style={[styles.label, styles.labelInRow]}>Foto kerusakan *</Text>
+                <StatusBadge icon={photoBadge.icon} tone={photoBadge.tone} label={photoBadge.label} />
+              </View>
               <Text style={styles.hint}>Minimal 1 dan maksimal 3 foto. JPG/PNG, total maksimal 10 MB.</Text>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -508,7 +601,9 @@ export default function BuatLaporanScreen() {
               </View>
               {photos.length > 0 && <Text style={styles.hint}>Total: {(photoBytes / (1024 * 1024)).toFixed(2)} / 10 MB</Text>}
 
-              <Text style={styles.label}>Patokan lokasi *</Text>
+              <View style={styles.subSectionDivider} />
+              <Text style={styles.subSectionKicker}>LOKASI</Text>
+              <Text style={[styles.label, styles.labelTight]}>Patokan lokasi *</Text>
               <TextInput
                 ref={landmarkRef}
                 style={[styles.input, !!fieldErrors.landmark && styles.inputError]}
@@ -524,7 +619,15 @@ export default function BuatLaporanScreen() {
               {!!fieldErrors.landmark && <Text style={styles.fieldError}>{fieldErrors.landmark}</Text>}
               <Text style={styles.hint}>Tulis tempat yang mudah dikenali petugas desa.</Text>
 
-              <Text style={styles.label}>Lokasi GPS (opsional)</Text>
+              <View style={styles.fieldLabelRow}>
+                <Text style={[styles.label, styles.labelInRow]}>Lokasi GPS (opsional)</Text>
+                <StatusBadge
+                  icon={locationBadge.icon}
+                  tone={locationBadge.tone}
+                  label={locationBadge.label}
+                  loading={locationStatus === 'loading'}
+                />
+              </View>
               <Text style={styles.hint}>GPS hanya informasi tambahan. Laporan tetap dapat dikirim tanpa GPS.</Text>
               <TouchableOpacity style={styles.secondaryButton} onPress={captureLocation} disabled={busy}>
                 <Text style={styles.secondaryButtonText}>{location ? 'Ambil ulang lokasi GPS' : 'Ambil lokasi GPS'}</Text>
@@ -568,9 +671,20 @@ const styles = StyleSheet.create({
   formColumnsMobile: { flexDirection: 'column', alignItems: 'stretch', gap: 14 },
   formPanel: { alignSelf: 'stretch', minWidth: 0, borderRadius: CITIZEN_RADIUS.card, padding: 20, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
   formPanelDesktop: { flex: 1 },
-  panelTitle: { color: C.text, fontSize: 17, fontWeight: '800', marginBottom: 8 },
-  panelHint: { color: C.muted, fontSize: 12, marginBottom: 4 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.cardBorderSoft },
+  sectionIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  sectionHeading: { flex: 1, minWidth: 0 },
+  sectionKicker: { color: C.primaryStrong, fontSize: 10, fontWeight: '800', letterSpacing: 1.1 },
+  sectionTitle: { color: C.text, fontSize: 17, fontWeight: '800', marginTop: 2 },
+  sectionHint: { color: C.muted, fontSize: 12, lineHeight: 18, marginTop: 4 },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: CITIZEN_RADIUS.pill, borderWidth: 1, paddingHorizontal: 9, paddingVertical: 5, maxWidth: '100%' },
+  badgeText: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
   label: { color: C.text, fontSize: 14, fontWeight: '700', marginTop: 19, marginBottom: 8 },
+  labelInRow: { marginTop: 0, marginBottom: 0, flexShrink: 1 },
+  labelTight: { marginTop: 7 },
+  fieldLabelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginTop: 19, marginBottom: 8 },
+  subSectionDivider: { height: 1, backgroundColor: C.cardBorderSoft, marginTop: 20 },
+  subSectionKicker: { color: C.primaryStrong, fontSize: 10, fontWeight: '800', letterSpacing: 1.1, marginTop: 12 },
   hint: { color: C.muted, fontSize: 13, lineHeight: 19, marginBottom: 8 },
   fieldError: { color: C.danger, fontSize: 12, lineHeight: 18, marginTop: 6, fontWeight: '600' },
   optionList: { gap: 8, flexDirection: 'row', flexWrap: 'wrap' },
