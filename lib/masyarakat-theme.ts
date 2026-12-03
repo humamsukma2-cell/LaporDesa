@@ -12,6 +12,8 @@ export const CITIZEN_COLORS = {
   borderBlue: '#D8EAF8',
   primary: '#7CC4FF',
   primaryStrong: '#1672B8',
+  primaryStrongHover: '#0F5E99',
+  primaryStrongPressed: '#0B4C7D',
   primaryDark: '#0C1B2A',
   primarySoft: '#DDF0FF',
   primarySoftDeep: '#CDE8FF',

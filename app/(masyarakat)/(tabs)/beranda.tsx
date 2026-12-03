@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -39,6 +41,11 @@ const STATUS_SHORT: Record<StatusLaporanType, string> = {
   rejected: 'Ditolak',
 };
 
+/** Transisi halus khusus web; diabaikan pada native. */
+const webButtonTransition = Platform.OS === 'web'
+  ? ({ transitionProperty: 'background-color, border-color, transform', transitionDuration: '200ms' } as object)
+  : {};
+
 function formatDate(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia';
@@ -55,6 +62,8 @@ export default function BerandaMasyarakatScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [primaryHovered, setPrimaryHovered] = useState(false);
+  const [emptyHovered, setEmptyHovered] = useState(false);
 
   const loadDashboard = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -166,15 +175,23 @@ export default function BerandaMasyarakatScreen() {
               </View>
             )}
 
-            <TouchableOpacity
+            <Pressable
               accessibilityRole="button"
               accessibilityLabel="Buat laporan baru"
-              style={[styles.primaryButton, { marginHorizontal: pad }]}
+              onHoverIn={() => setPrimaryHovered(true)}
+              onHoverOut={() => setPrimaryHovered(false)}
+              style={({ pressed }) => [
+                styles.primaryButton,
+                { marginHorizontal: pad },
+                primaryHovered && styles.primaryButtonHover,
+                pressed && styles.primaryButtonPressed,
+                webButtonTransition,
+              ]}
               onPress={() => router.push('/(masyarakat)/(tabs)/buat-laporan')}
             >
               <Feather name="plus" size={18} color={C.white} />
               <Text style={styles.primaryButtonText}>Buat laporan baru</Text>
-            </TouchableOpacity>
+            </Pressable>
 
             {(!errorMessage || hasReports) && (
             <>
@@ -197,13 +214,21 @@ export default function BerandaMasyarakatScreen() {
                 <View style={styles.emptyState}>
                   <Text style={styles.emptyTitle}>Belum ada laporan</Text>
                   <Text style={styles.emptyText}>Mulai dengan membuat laporan pertama Anda agar petugas desa dapat menindaklanjuti.</Text>
-                  <TouchableOpacity
+                  <Pressable
                     accessibilityRole="button"
-                    style={styles.emptyButton}
+                    accessibilityLabel="Buat laporan pertama"
+                    onHoverIn={() => setEmptyHovered(true)}
+                    onHoverOut={() => setEmptyHovered(false)}
+                    style={({ pressed }) => [
+                      styles.emptyButton,
+                      emptyHovered && styles.emptyButtonHover,
+                      pressed && styles.emptyButtonPressed,
+                      webButtonTransition,
+                    ]}
                     onPress={() => router.push('/(masyarakat)/(tabs)/buat-laporan')}
                   >
                     <Text style={styles.emptyButtonText}>Buat laporan pertama</Text>
-                  </TouchableOpacity>
+                  </Pressable>
                 </View>
               ) : (
                 reports.slice(0, 4).map((report, index) => {
@@ -328,12 +353,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: C.black,
+    backgroundColor: C.primaryStrong,
     marginTop: 18,
     padding: 15,
     borderRadius: CITIZEN_RADIUS.pill,
     minHeight: 50,
   },
+  primaryButtonHover: { backgroundColor: C.primaryStrongHover },
+  primaryButtonPressed: { backgroundColor: C.primaryStrongPressed, transform: [{ translateY: 1 }] },
   primaryButtonText: { color: C.white, fontWeight: '700', fontSize: 14 },
 
   errorBox: { marginTop: 16, backgroundColor: C.dangerSoft, borderWidth: 1, borderColor: '#F2C9CF', borderRadius: CITIZEN_RADIUS.inner, padding: 14 },
@@ -350,7 +377,9 @@ const styles = StyleSheet.create({
   emptyState: { paddingTop: 8, paddingBottom: 4 },
   emptyTitle: { color: C.text, fontSize: 15, fontWeight: '800' },
   emptyText: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 6 },
-  emptyButton: { alignSelf: 'flex-start', backgroundColor: C.black, borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 18, paddingVertical: 11, marginTop: 14 },
+  emptyButton: { alignSelf: 'flex-start', backgroundColor: C.primaryStrong, borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 18, paddingVertical: 11, marginTop: 14 },
+  emptyButtonHover: { backgroundColor: C.primaryStrongHover },
+  emptyButtonPressed: { backgroundColor: C.primaryStrongPressed, transform: [{ translateY: 1 }] },
   emptyButtonText: { color: C.white, fontSize: 12, fontWeight: '700' },
 
   reportRow: { paddingVertical: 14, borderTopWidth: 1, borderTopColor: C.cardBorderSoft },
