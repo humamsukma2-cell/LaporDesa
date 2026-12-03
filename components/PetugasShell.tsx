@@ -12,6 +12,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { CollapsibleHeader } from '@/components/CollapsibleHeader';
+import { LogoutIcon } from '@/components/LogoutIcon';
 import {
   PETUGAS_CARD_SHADOW,
   PETUGAS_COLORS as C,
@@ -122,11 +123,12 @@ export function PetugasShell({ section, label, header, children }: PetugasShellP
               </View>
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Keluar dari akun"
+                accessibilityLabel="Keluar akun"
                 style={styles.signOutButton}
                 onPress={() => void handleSignOut()}
               >
-                <Text style={styles.signOutText}>Keluar dari akun</Text>
+                <LogoutIcon color="#F1D5D5" />
+                <Text style={styles.signOutText}>Keluar akun</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -189,11 +191,12 @@ export function PetugasShell({ section, label, header, children }: PetugasShellP
 
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Keluar dari akun"
+                accessibilityLabel="Keluar akun"
                 style={styles.accountSignOut}
                 onPress={() => void handleSignOut()}
               >
-                <Text style={styles.accountSignOutText}>Keluar dari akun</Text>
+                <LogoutIcon color={C.danger} size={18} />
+                <Text style={styles.accountSignOutText}>Keluar akun</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -347,8 +350,8 @@ const styles = StyleSheet.create({
   },
   sidebarTablet: { width: 220 },
   brandName: { color: C.white, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
-  brandCaption: { color: C.navMuted, fontSize: 9, fontWeight: '700', letterSpacing: 0.7, marginTop: 4 },
-  sideCaption: { color: C.navMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 10 },
+  brandCaption: { color: C.navMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 4 },
+  sideCaption: { color: C.navMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
   sideNavActive: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -387,18 +390,20 @@ const styles = StyleSheet.create({
   avatarText: { color: C.accent, fontSize: 12.5, fontWeight: '900' },
   profileCopy: { flex: 1, minWidth: 0 },
   profileName: { color: C.navText, fontSize: 13.5, fontWeight: '800' },
-  profileRole: { color: C.navMuted, fontSize: 11, marginTop: 3 },
+  profileRole: { color: C.navMuted, fontSize: 12, marginTop: 3 },
   signOutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     minHeight: 46,
-    borderRadius: R.pill,
+    borderRadius: R.md,
+    paddingHorizontal: 14,
+    marginTop: 10,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.18)',
     backgroundColor: 'rgba(255,255,255,0.06)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 12,
   },
-  signOutText: { color: C.navText, fontSize: 13, fontWeight: '700' },
+  signOutText: { color: '#F1D5D5', fontSize: 14, fontWeight: '600' },
 
   mainColumn: { flex: 1, minWidth: 0, backgroundColor: C.background },
   topbar: {
@@ -428,7 +433,7 @@ const styles = StyleSheet.create({
   },
   mobileBrand: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   mobileBrandName: { color: C.primary, fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
-  mobileSection: { flexShrink: 1, color: C.textMuted, fontSize: 11, fontWeight: '600' },
+  mobileSection: { flexShrink: 1, color: C.textMuted, fontSize: 12, fontWeight: '600' },
   mobileAvatar: {
     width: 38,
     height: 38,
@@ -499,7 +504,7 @@ const styles = StyleSheet.create({
   sectionTitleCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
   sectionTitleAccent: { width: 3, height: 22, borderRadius: 2, backgroundColor: C.primary },
   sectionTitle: { color: C.textStrong, fontSize: 16, fontWeight: '900', letterSpacing: -0.2 },
-  sectionHint: { color: C.textMuted, fontSize: 11, marginTop: 3 },
+  sectionHint: { color: C.textMuted, fontSize: 12, marginTop: 3 },
 
   statCard: {
     flexGrow: 1,
@@ -513,11 +518,11 @@ const styles = StyleSheet.create({
     ...PETUGAS_SOFT_SHADOW,
   },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  statLabel: { flexShrink: 1, color: C.textMuted, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
+  statLabel: { flexShrink: 1, color: C.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
   statDot: { width: 7, height: 7, borderRadius: 4 },
   statValue: { color: C.textStrong, fontSize: 30, fontWeight: '900', letterSpacing: -1, marginTop: 7 },
   statBadge: { alignSelf: 'flex-start', borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 3, marginTop: 8 },
-  statBadgeText: { fontSize: 9.5, fontWeight: '800' },
+  statBadgeText: { fontSize: 10.5, fontWeight: '800' },
 
   pageFooter: {
     flexDirection: 'row',
@@ -530,7 +535,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 24,
   },
-  pageFooterText: { color: C.textMuted, fontSize: 10 },
+  pageFooterText: { color: C.textMuted, fontSize: 11 },
 
   accountRoot: { flex: 1, justifyContent: 'flex-end' },
   accountOverlay: {
@@ -576,16 +581,20 @@ const styles = StyleSheet.create({
   accountCopy: { flex: 1, minWidth: 0 },
   accountName: { color: C.textStrong, fontSize: 17, fontWeight: '800' },
   accountRole: { color: C.textMuted, fontSize: 12, marginTop: 3 },
-  accountEmail: { color: C.textMuted, fontSize: 11, marginTop: 3 },
+  accountEmail: { color: C.textMuted, fontSize: 12, marginTop: 3 },
   accountSignOut: {
-    minHeight: 48,
-    borderRadius: R.pill,
-    backgroundColor: C.primary,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 10,
+    minHeight: 48,
+    borderRadius: R.md,
+    paddingHorizontal: 16,
     marginTop: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(178,58,58,0.32)',
+    backgroundColor: 'transparent',
   },
-  accountSignOutText: { color: C.white, fontSize: 14, fontWeight: '800' },
+  accountSignOutText: { color: C.danger, fontSize: 14, fontWeight: '600' },
   accountClose: {
     minHeight: 44,
     borderRadius: R.pill,

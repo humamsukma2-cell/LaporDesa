@@ -18,7 +18,7 @@ export const CITIZEN_COLORS = {
   text: '#0C1B2A',
   textBody: '#34495B',
   muted: '#536B7F',
-  mutedLight: '#71889A',
+  mutedLight: '#5F788B',
   black: '#0B0F14',
   white: '#FFFFFF',
   success: '#147A5B',

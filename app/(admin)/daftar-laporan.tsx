@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { STATUS_META, STATUS_ORDER, categoryName, describeError, formatDateTime, statusMeta } from '@/lib/laporan-ui';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
@@ -98,7 +99,10 @@ export default function DaftarLaporanAdminScreen() {
         )}
         <View style={styles.cardBottom}>
           <Text style={styles.meta}>{formatDateTime(item.created_at)}</Text>
-          <Text style={styles.detailLink}>Lihat detail ›</Text>
+          <View style={styles.detailLinkRow}>
+            <Text style={styles.detailLink}>Lihat detail</Text>
+            <Feather name="chevron-right" size={14} color={C.primary} />
+          </View>
         </View>
       </TouchableOpacity>
     );
@@ -215,5 +219,6 @@ const styles = StyleSheet.create({
   rabDraftText: { color: C.warningText },
   rabMissingText: { color: '#475569' },
   cardBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EFF4F1', gap: 8 },
+  detailLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   detailLink: { color: C.primary, fontWeight: '700', fontSize: 12.5 },
 });

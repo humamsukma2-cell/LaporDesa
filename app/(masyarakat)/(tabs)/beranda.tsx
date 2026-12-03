@@ -9,10 +9,12 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
 import type { StatusLaporanType } from '@/types';
 import { formatRupiah } from '@/lib/rab';
+import { STATUS_META } from '@/lib/laporan-ui';
 import { MasyarakatPageFooter, MasyarakatPageHeader, useMasyarakatShell } from '@/components/MasyarakatShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { CITIZEN_CARD_SHADOW, CITIZEN_COLORS as C, CITIZEN_RADIUS } from '@/lib/masyarakat-theme';
@@ -125,7 +127,7 @@ export default function BerandaMasyarakatScreen() {
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
                   <Text style={styles.metricLabel}>Total Laporan</Text>
-                  <View style={styles.metricIcon}><Text style={styles.metricIconText}>▤</Text></View>
+                  <View style={styles.metricIcon}><Feather name="file-text" size={18} color="#1E7BA8" /></View>
                 </View>
                 <Text style={styles.metricValue}>{reports.length}</Text>
                 <Text style={styles.metricHint}>Seluruh laporan Anda</Text>
@@ -134,7 +136,7 @@ export default function BerandaMasyarakatScreen() {
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
                   <Text style={styles.metricLabel}>Sedang diproses</Text>
-                  <View style={styles.warningIcon}><Text style={styles.warningIconText}>!</Text></View>
+                  <View style={styles.warningIcon}><Feather name="alert-circle" size={18} color="#A86A13" /></View>
                 </View>
                 <Text style={styles.metricValue}>{activeCount}</Text>
                 <Text style={styles.metricHint}>Masih dalam penanganan</Text>
@@ -143,7 +145,7 @@ export default function BerandaMasyarakatScreen() {
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
                   <Text style={styles.metricLabel}>Selesai</Text>
-                  <View style={styles.successIcon}><Text style={styles.successIconText}>✓</Text></View>
+                  <View style={styles.successIcon}><Feather name="check-circle" size={18} color="#17805D" /></View>
                 </View>
                 <Text style={styles.metricValue}>{resolvedCount}</Text>
                 <Text style={styles.metricHint}>{hasReports ? `${((resolvedCount / reports.length) * 100).toFixed(1).replace('.', ',')}% dari seluruh laporan` : 'Belum ada laporan selesai'}</Text>
@@ -170,7 +172,7 @@ export default function BerandaMasyarakatScreen() {
               style={[styles.primaryButton, { marginHorizontal: pad }]}
               onPress={() => router.push('/(masyarakat)/(tabs)/buat-laporan')}
             >
-              <Text style={styles.primaryButtonPlus}>+</Text>
+              <Feather name="plus" size={18} color={C.white} />
               <Text style={styles.primaryButtonText}>Buat laporan baru</Text>
             </TouchableOpacity>
 
@@ -182,9 +184,11 @@ export default function BerandaMasyarakatScreen() {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Lihat semua riwayat laporan"
+                  style={styles.panelLinkRow}
                   onPress={() => router.push('/(masyarakat)/(tabs)/riwayat')}
                 >
-                  <Text style={styles.panelLink}>Lihat semua →</Text>
+                  <Text style={styles.panelLink}>Lihat semua</Text>
+                  <Feather name="arrow-right" size={13} color={C.primaryStrong} />
                 </TouchableOpacity>
               </View>
               <Text style={styles.panelHint}>Laporan yang Anda kirim dan status penanganannya.</Text>
@@ -220,11 +224,11 @@ export default function BerandaMasyarakatScreen() {
                           <View style={styles.reportTrailing}>
                             <Text
                               numberOfLines={1}
-                              style={[styles.statusPill, report.status === 'resolved' ? styles.pillDone : report.status === 'pending' ? styles.pillPending : report.status === 'rejected' ? styles.pillRejected : styles.pillProgress]}
+                              style={[styles.statusPill, { color: STATUS_META[report.status]?.color ?? C.muted, backgroundColor: STATUS_META[report.status]?.background ?? C.surfaceSubtle }]}
                             >
                               {STATUS_SHORT[report.status] ?? report.status}
                             </Text>
-                            <Text style={styles.chevron}>›</Text>
+                            <Feather name="chevron-right" size={15} color={C.muted} />
                           </View>
                         </View>
                       </View>
@@ -251,9 +255,11 @@ export default function BerandaMasyarakatScreen() {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Lihat semua RAB"
+                  style={styles.panelLinkRow}
                   onPress={() => router.push('/(masyarakat)/(tabs)/rab')}
                 >
-                  <Text style={styles.panelLink}>Lihat RAB →</Text>
+                  <Text style={styles.panelLink}>Lihat RAB</Text>
+                  <Feather name="arrow-right" size={13} color={C.primaryStrong} />
                 </TouchableOpacity>
               </View>
               <Text style={styles.panelHint}>Rencana anggaran biaya yang diterbitkan untuk warga.</Text>
@@ -312,13 +318,10 @@ const styles = StyleSheet.create({
   metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   metricLabel: { color: C.muted, fontSize: 13, fontWeight: '500' },
   metricIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#E4F1F9', justifyContent: 'center', alignItems: 'center' },
-  metricIconText: { color: '#1E7BA8', fontSize: 20 },
   warningIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#FBF1DF', justifyContent: 'center', alignItems: 'center' },
-  warningIconText: { color: '#A86A13', fontWeight: '900', fontSize: 18 },
   successIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#E8F3ED', justifyContent: 'center', alignItems: 'center' },
-  successIconText: { color: '#17805D', fontWeight: '900', fontSize: 18 },
   metricValue: { color: C.text, fontSize: 32, fontWeight: '800', marginTop: 1 },
-  metricHint: { color: C.muted, fontSize: 11, marginTop: 'auto', paddingTop: 12 },
+  metricHint: { color: C.muted, fontSize: 12, marginTop: 'auto', paddingTop: 12 },
 
   primaryButton: {
     flexDirection: 'row',
@@ -331,7 +334,6 @@ const styles = StyleSheet.create({
     borderRadius: CITIZEN_RADIUS.pill,
     minHeight: 50,
   },
-  primaryButtonPlus: { color: C.white, fontSize: 20, fontWeight: '700', marginTop: -2 },
   primaryButtonText: { color: C.white, fontWeight: '700', fontSize: 14 },
 
   errorBox: { marginTop: 16, backgroundColor: C.dangerSoft, borderWidth: 1, borderColor: '#F2C9CF', borderRadius: CITIZEN_RADIUS.inner, padding: 14 },
@@ -341,6 +343,7 @@ const styles = StyleSheet.create({
 
   panel: { backgroundColor: C.surface, marginTop: 18, padding: 18, borderRadius: CITIZEN_RADIUS.card, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
   panelHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
+  panelLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   panelTitle: { color: C.text, fontSize: 17, fontWeight: '800' },
   panelLink: { color: C.primaryStrong, fontSize: 12, fontWeight: '700' },
   panelHint: { color: C.muted, fontSize: 12, marginTop: 5, marginBottom: 6, lineHeight: 18 },
@@ -354,16 +357,11 @@ const styles = StyleSheet.create({
   reportRowFirst: { borderTopWidth: 0, marginTop: 6 },
   reportCopy: { minWidth: 0 },
   reportBottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 8, flexWrap: 'wrap' },
-  reportMeta: { color: C.mutedLight, fontSize: 11, flexShrink: 1 },
+  reportMeta: { color: C.muted, fontSize: 11.5, flexShrink: 1 },
   reportDescription: { color: C.text, fontSize: 14, fontWeight: '700', marginTop: 6, lineHeight: 21 },
-  reportDate: { color: C.muted, fontSize: 11 },
+  reportDate: { color: C.muted, fontSize: 11.5 },
   reportTrailing: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0 },
-  statusPill: { overflow: 'hidden', borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 11, paddingVertical: 6, fontSize: 10, fontWeight: '700' },
-  pillProgress: { color: '#1E6A96', backgroundColor: '#E1F0FA' },
-  pillPending: { color: '#8A6100', backgroundColor: '#FFF2D5' },
-  pillDone: { color: '#08745C', backgroundColor: '#DDF5EC' },
-  pillRejected: { color: '#A33A3F', backgroundColor: '#FBECEC' },
-  chevron: { color: C.mutedLight, fontSize: 18 },
+  statusPill: { overflow: 'hidden', borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 11, paddingVertical: 6, fontSize: 10.5, fontWeight: '700' },
 
   statusRows: { marginTop: 8 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, borderBottomWidth: 1, borderBottomColor: C.cardBorderSoft },

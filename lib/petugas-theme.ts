@@ -29,7 +29,7 @@ export const PETUGAS_COLORS = {
   text: '#14313D',
   textStrong: '#0E2732',
   textBody: '#3B5661',
-  textMuted: '#6C858F',
+  textMuted: '#5A737D',
 
   success: '#1F7A5A',
   successSoft: '#E4F3EC',

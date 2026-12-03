@@ -15,6 +15,7 @@ import { usePathname, useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useAuth } from '@/contexts/AuthContext';
 import { CollapsibleHeader, HeaderScrollProvider } from '@/components/CollapsibleHeader';
+import { LogoutIcon } from '@/components/LogoutIcon';
 import { CITIZEN_BOTTOM_NAV_SHADOW, CITIZEN_CARD_SHADOW } from '@/lib/masyarakat-theme';
 
 /**
@@ -37,7 +38,7 @@ const M = {
   sidebarActive: '#8FCFF0',
   text: '#1B3430',
   textStrong: '#1E293B',
-  textMuted: '#6E828C',
+  textMuted: '#5C737E',
   textSubtle: '#5C747E',
   black: '#0B0F14',
   white: '#FFFFFF',
@@ -156,7 +157,8 @@ export function MasyarakatShell({ children }: { children: React.ReactNode }) {
                 style={styles.signOutButton}
                 onPress={() => void handleSignOut()}
               >
-                <Text style={styles.signOutText}>Keluar</Text>
+                <LogoutIcon color={M.danger} />
+                <Text style={styles.signOutText}>Keluar akun</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -226,11 +228,12 @@ export function MasyarakatShell({ children }: { children: React.ReactNode }) {
 
               <TouchableOpacity
                 accessibilityRole="button"
-                accessibilityLabel="Keluar dari akun"
+                accessibilityLabel="Keluar akun"
                 style={styles.accountSignOut}
                 onPress={() => void handleSignOut()}
               >
-                <Text style={styles.accountSignOutText}>Keluar dari akun</Text>
+                <LogoutIcon color={M.danger} size={18} />
+                <Text style={styles.accountSignOutText}>Keluar akun</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -323,8 +326,8 @@ const styles = StyleSheet.create({
   sidebar: { width: 248, backgroundColor: M.sidebar, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
   sidebarTablet: { width: 216 },
   brandName: { color: M.sidebarDeep, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
-  brandCaption: { color: M.sidebarMuted, fontSize: 9, fontWeight: '700', letterSpacing: 0.7, marginTop: 4 },
-  sideCaption: { color: M.sidebarMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 10 },
+  brandCaption: { color: M.sidebarMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 4 },
+  sideCaption: { color: M.sidebarMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
   navList: { gap: 4 },
   sideNav: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 10, paddingHorizontal: 12, minHeight: 48, marginTop: 2 },
   sideNavActive: { backgroundColor: M.sidebarActive, borderLeftWidth: 3, borderLeftColor: M.sidebarDeep },
@@ -340,8 +343,19 @@ const styles = StyleSheet.create({
   profileInitial: { color: M.white, fontWeight: '800', fontSize: 17, lineHeight: 21 },
   profileName: { color: M.sidebarDeep, fontWeight: '800', fontSize: 14, letterSpacing: -0.1 },
   profileRole: { color: M.sidebarMuted, fontSize: 11.5, marginTop: 3, fontWeight: '500' },
-  signOutButton: { minHeight: 46, borderRadius: 12, backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(12,52,72,0.22)', alignItems: 'center', justifyContent: 'center', marginTop: 14 },
-  signOutText: { color: M.sidebarText, fontWeight: '700', fontSize: 13.5, letterSpacing: 0.2 },
+  signOutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 46,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(180,35,50,0.30)',
+    backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+  signOutText: { color: M.danger, fontWeight: '600', fontSize: 14 },
 
   mainColumn: { flex: 1, minWidth: 0, backgroundColor: M.background },
   topbar: { height: 64, paddingHorizontal: 40, backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
@@ -350,7 +364,7 @@ const styles = StyleSheet.create({
 
   mobileBar: { minHeight: 64, paddingHorizontal: 16, backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
   mobileBrandName: { color: '#1E7BA8', fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
-  mobileSection: { flex: 1, minWidth: 0, color: M.textMuted, fontSize: 11, fontWeight: '600', textAlign: 'right' },
+  mobileSection: { flex: 1, minWidth: 0, color: M.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'right' },
   mobileAvatar: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#E4F1F9', borderWidth: 1, borderColor: '#CFE5F4', alignItems: 'center', justifyContent: 'center' },
   mobileAvatarText: { color: '#1E6A96', fontSize: 11, fontWeight: '900' },
 
@@ -374,7 +388,7 @@ const styles = StyleSheet.create({
   bottomNavItem: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 4 },
   bottomNavItemHot: { backgroundColor: M.black },
   bottomNavItemPressed: { opacity: 0.88 },
-  bottomNavLabel: { color: '#182A3A', fontSize: 11 },
+  bottomNavLabel: { color: '#182A3A', fontSize: 11.5 },
   bottomNavLabelHot: { color: M.white, fontWeight: '700' },
 
   pageHeader: { backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16 },
@@ -387,7 +401,7 @@ const styles = StyleSheet.create({
 
   pageFooter: { marginTop: 24, marginHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: M.border, flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingBottom: 24 },
   pageFooterDesktop: { marginHorizontal: 40, paddingBottom: 28 },
-  footerText: { color: '#7C909A', fontSize: 10 },
+  footerText: { color: M.textMuted, fontSize: 11 },
 
   accountRoot: { flex: 1, justifyContent: 'flex-end' },
   accountOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(12,27,42,0.36)' },
@@ -410,9 +424,20 @@ const styles = StyleSheet.create({
   accountCopy: { flex: 1, minWidth: 0 },
   accountName: { color: M.textStrong, fontSize: 17, fontWeight: '800' },
   accountRole: { color: M.textMuted, fontSize: 12, marginTop: 3 },
-  accountEmail: { color: M.textMuted, fontSize: 11, marginTop: 3 },
-  accountSignOut: { minHeight: 48, borderRadius: 999, backgroundColor: 'transparent', borderWidth: 1, borderColor: 'rgba(180,35,50,0.35)', alignItems: 'center', justifyContent: 'center', marginTop: 20 },
-  accountSignOutText: { color: M.danger, fontSize: 14, fontWeight: '800' },
+  accountEmail: { color: M.textMuted, fontSize: 12, marginTop: 3 },
+  accountSignOut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    marginTop: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(180,35,50,0.32)',
+    backgroundColor: 'transparent',
+  },
+  accountSignOutText: { color: M.danger, fontSize: 14, fontWeight: '600' },
   accountClose: { minHeight: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   accountCloseText: { color: M.textMuted, fontSize: 13, fontWeight: '700' },
 });

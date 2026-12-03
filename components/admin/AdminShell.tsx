@@ -3,7 +3,9 @@ import { Modal, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
+import Feather from '@expo/vector-icons/Feather';
 import { CollapsibleHeader } from '@/components/CollapsibleHeader';
+import { LogoutIcon } from '@/components/LogoutIcon';
 import { ADMIN_COLORS as C, ADMIN_RADIUS as R, ADMIN_CARD_SHADOW } from '@/lib/theme';
 
 export type AdminSection = 'dashboard' | 'daftar-laporan';
@@ -134,7 +136,7 @@ export function AdminShell({ section, label, header, children }: AdminShellProps
                 <Text style={styles.drawerCaption}>ADMINISTRASI DESA</Text>
               </View>
               <TouchableOpacity accessibilityLabel="Tutup menu" style={styles.drawerClose} onPress={() => setMenuOpen(false)}>
-                <Text style={styles.drawerCloseText}>×</Text>
+                <Feather name="x" size={24} color="#E6F2EE" />
               </TouchableOpacity>
             </View>
 
@@ -178,17 +180,6 @@ function NavButton({ label, active, onPress }: { label: string; active: boolean;
       <View style={[styles.sideNavDot, active && styles.sideNavDotActive]} />
       <Text style={[styles.sideNavText, active && styles.sideNavTextActive]}>{label}</Text>
     </TouchableOpacity>
-  );
-}
-
-/** Ikon keluar (pintu + panah) yang digambar dengan View agar konsisten di web & Android. */
-export function LogoutIcon({ color = '#F1D5D5', size = 20 }: { color?: string; size?: number }) {
-  return (
-    <View style={[styles.logoutIcon, { width: size, height: size }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <View style={[styles.logoutDoor, { borderColor: color }]} />
-      <View style={[styles.logoutShaft, { backgroundColor: color }]} />
-      <View style={[styles.logoutHead, { borderColor: color }]} />
-    </View>
   );
 }
 
@@ -252,7 +243,7 @@ const styles = StyleSheet.create({
 
   sidebar: { width: 248, backgroundColor: C.primaryDark, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
   brandName: { color: C.onPrimary, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
-  sideCaption: { color: C.navMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
+  sideCaption: { color: C.navMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
   sideNav: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: R.md, paddingHorizontal: 14, minHeight: 48, justifyContent: 'flex-start', marginTop: 6 },
   sideNavActive: { backgroundColor: C.primaryActive, borderLeftWidth: 3, borderLeftColor: '#A8D8C2' },
   sideNavDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(224, 239, 235, 0.45)' },
@@ -265,25 +256,20 @@ const styles = StyleSheet.create({
   adminIdentity: { flex: 1, minWidth: 0 },
   adminInitial: { width: 40, height: 40, borderRadius: 11, overflow: 'hidden', textAlign: 'center', textAlignVertical: 'center', paddingTop: 10, color: C.onPrimary, backgroundColor: '#1C7164', fontWeight: '800' },
   adminName: { color: C.onPrimary, fontWeight: '700', fontSize: 13 },
-  adminRole: { color: '#C5DCD6', fontSize: 11, marginTop: 3 },
+  adminRole: { color: '#C5DCD6', fontSize: 12, marginTop: 3 },
   signOutButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: R.md, paddingHorizontal: 14, minHeight: 46, marginTop: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(255,255,255,0.06)' },
   signOutText: { color: '#F1D5D5', fontWeight: '600', fontSize: 14 },
-
-  logoutIcon: { position: 'relative' },
-  logoutDoor: { position: 'absolute', left: 0, top: 2, width: 7, height: 16, borderWidth: 1.6, borderRightWidth: 0, borderTopLeftRadius: 2, borderBottomLeftRadius: 2 },
-  logoutShaft: { position: 'absolute', left: 7, top: 9, width: 8, height: 1.6, borderRadius: 1 },
-  logoutHead: { position: 'absolute', right: 0, top: 6.2, width: 6, height: 6, borderTopWidth: 1.6, borderRightWidth: 1.6, transform: [{ rotate: '45deg' }] },
 
   mainColumn: { flex: 1, minWidth: 0, backgroundColor: C.background },
   topbar: { height: 64, paddingHorizontal: 40, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: '#E2E8E4', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
   topbarText: { color: '#61756F', fontSize: 12 },
-  topbarBreadcrumb: { color: '#8A9A95', fontSize: 12 },
+  topbarBreadcrumb: { color: C.textMuted, fontSize: 12 },
   mobileBar: { minHeight: 76, paddingHorizontal: 20, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', gap: 14 },
   menuButton: { width: 44, height: 44, borderRadius: 11, backgroundColor: '#F1F7F5', alignItems: 'center', justifyContent: 'center' },
   menuGlyph: { color: C.primaryDark, fontSize: 20, fontWeight: '700' },
   mobileBrand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   mobileBrandName: { color: C.textStrong, fontWeight: '700', fontSize: 16 },
-  mobileSection: { marginLeft: 'auto', color: C.textMuted, fontSize: 11, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  mobileSection: { marginLeft: 'auto', color: C.textMuted, fontSize: 12, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
   body: { flex: 1, minHeight: 0 },
 
   pageHeader: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: '#E2E8E4', paddingHorizontal: 20, paddingTop: 26, paddingBottom: 22 },
@@ -294,10 +280,10 @@ const styles = StyleSheet.create({
   pageTitle: { color: C.textStrong, fontSize: 27, fontWeight: '800', marginTop: 6 },
   pageTitleDesktop: { fontSize: 30 },
   pageSubtitle: { color: C.textStrong, fontSize: 15, fontWeight: '600', marginTop: 6 },
-  pageNote: { color: '#64748B', fontSize: 14, marginTop: 5, lineHeight: 20 },
+  pageNote: { color: C.textMuted, fontSize: 14, marginTop: 5, lineHeight: 20 },
 
   pageFooter: { marginTop: 24, marginHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E0EAE5', flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
-  footerText: { color: '#7B8A85', fontSize: 10 },
+  footerText: { color: C.textMuted, fontSize: 11 },
 
   panel: { backgroundColor: C.surface, padding: 20, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 22, marginBottom: 12 },
@@ -310,8 +296,7 @@ const styles = StyleSheet.create({
   mobileDrawer: { width: '78%', maxWidth: 320, backgroundColor: C.primaryDark, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
   drawerBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58 },
   drawerBrandName: { color: C.onPrimary, fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
-  drawerCaption: { color: '#C5DCD6', fontSize: 9, letterSpacing: 0.7, marginTop: 3 },
+  drawerCaption: { color: '#C5DCD6', fontSize: 10.5, letterSpacing: 0.7, marginTop: 3 },
   drawerClose: { marginLeft: 'auto', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  drawerCloseText: { color: '#E6F2EE', fontSize: 28 },
   drawerSpacer: { flex: 1 },
 });

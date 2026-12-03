@@ -22,7 +22,7 @@ export const ADMIN_COLORS = {
   text: '#1B3430',
   textStrong: '#1E293B',
   textBody: '#334155',
-  textMuted: '#758681',
+  textMuted: '#64756F',
   textSubtle: '#60756F',
   onPrimary: '#FFFFFF',
   success: '#17805D',

@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Image, Linking, RefreshControl, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { priorityMeta } from '@/lib/laporan-ui';
@@ -36,13 +37,13 @@ const STATUS: Record<StatusLaporanType, string> = {
 };
 const URGENCY: Record<TingkatType, string> = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi', sangat_tinggi: 'Sangat tinggi' };
 const STATUS_TONE: Record<StatusLaporanType, { color: string; bg: string }> = {
-  pending: { color: '#8A6100', bg: '#FFF2D5' },
-  needs_information: { color: '#6B46C1', bg: '#EFE7FF' },
-  verified: { color: '#1E6A96', bg: '#E1F0FA' },
-  assigned: { color: '#1E6A96', bg: '#E1F0FA' },
-  in_progress: { color: '#A85A0E', bg: '#FFEBD8' },
-  resolved: { color: '#08745C', bg: '#DDF5EC' },
-  rejected: { color: '#A33A3F', bg: '#FBECEC' },
+  pending: { color: '#B7791F', bg: '#FEFCBF' },
+  needs_information: { color: '#6B46C1', bg: '#E9D8FD' },
+  verified: { color: '#2B6CB0', bg: '#DBEAFE' },
+  assigned: { color: '#2C5282', bg: '#E0E7FF' },
+  in_progress: { color: '#C05621', bg: '#FEEBC8' },
+  resolved: { color: '#2F855A', bg: '#C6F6D5' },
+  rejected: { color: '#C53030', bg: '#FED7D7' },
 };
 const PROGRESS_STAGES: { label: string; value: string }[] = [
   { label: 'Dikirim', value: 'pending' },
@@ -216,7 +217,7 @@ export default function DetailLaporanScreen() {
   }
 
   if (loading && !refreshing) return <View style={styles.center}><ActivityIndicator size="large" color={C.primaryStrong} /><Text style={styles.muted}>Memuat detail laporan…</Text></View>;
-  if (errorMessage && !report) return <View style={styles.center}><Text style={styles.errorTitle}>Detail belum dapat ditampilkan</Text><Text style={styles.errorText}>{errorMessage}</Text><TouchableOpacity style={styles.button} onPress={() => void loadDetail()}><Text style={styles.buttonText}>Coba lagi</Text></TouchableOpacity><TouchableOpacity onPress={() => router.back()}><Text style={styles.backLink}>Kembali</Text></TouchableOpacity></View>;
+  if (errorMessage && !report) return <View style={styles.center}><Text style={styles.errorTitle}>Detail belum dapat ditampilkan</Text><Text style={styles.errorText}>{errorMessage}</Text><TouchableOpacity style={styles.button} onPress={() => void loadDetail()}><Text style={styles.buttonText}>Coba lagi</Text></TouchableOpacity><TouchableOpacity onPress={() => router.back()}><Text style={[styles.backLink, styles.backLinkStandalone]}>Kembali</Text></TouchableOpacity></View>;
   if (!report) return null;
 
   const categoryName = (Array.isArray(report.kategori) ? report.kategori[0]?.nama : report.kategori?.nama) ?? null;
@@ -236,8 +237,9 @@ export default function DetailLaporanScreen() {
       )}
     >
       <View style={[styles.pageHeading, !desktop && styles.pageHeadingMobile]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Kembali" onPress={() => router.back()}>
-          <Text style={styles.backLink}>← Kembali</Text>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Kembali" style={styles.backLinkRow} hitSlop={8} onPress={() => router.back()}>
+          <Feather name="arrow-left" size={16} color={C.primaryStrong} />
+          <Text style={styles.backLink}>Kembali</Text>
         </TouchableOpacity>
         <Text style={styles.reportMeta}>Portal warga / Detail Laporan</Text>
         <Text style={[styles.code, !desktop && styles.codeMobile]}>{categoryName ?? 'Detail Laporan'}</Text>
@@ -262,7 +264,7 @@ export default function DetailLaporanScreen() {
           <Text style={styles.body}>{report.deskripsi}</Text>
           <Text style={styles.sectionTitle}>Perkembangan laporan</Text>
           {history.length === 0 ? <Text style={styles.muted}>Riwayat status belum tersedia.</Text> : history.map((entry) => (
-            <View key={entry.id} style={styles.timelineItem}><View style={styles.timelineDot} /><View style={styles.timelineContent}><Text style={styles.historyStatus}>{entry.status_lama ? `${STATUS[entry.status_lama]} → ` : ''}{STATUS[entry.status_baru] ?? entry.status_baru}</Text><Text style={styles.muted}>{formatDate(entry.waktu)}</Text>{!!entry.catatan && <Text style={styles.body}>{entry.catatan}</Text>}</View></View>
+            <View key={entry.id} style={styles.timelineItem}><View style={styles.timelineDot} /><View style={styles.timelineContent}><View style={styles.historyStatusRow}>{!!entry.status_lama && (<><Text style={styles.historyStatus}>{STATUS[entry.status_lama]}</Text><Feather name="arrow-right" size={12} color={C.muted} /></>)}<Text style={styles.historyStatus}>{STATUS[entry.status_baru] ?? entry.status_baru}</Text></View><Text style={styles.muted}>{formatDate(entry.waktu)}</Text>{!!entry.catatan && <Text style={styles.body}>{entry.catatan}</Text>}</View></View>
           ))}
         </View>
         <View style={[styles.detailSide, twoColumn && styles.detailSideWide]}>
@@ -286,7 +288,7 @@ export default function DetailLaporanScreen() {
             <Info label="Lokasi" value={report.patokan_lokasi} />
             {report.latitude != null && report.longitude != null && (
               <>
-                <TouchableOpacity onPress={() => void openCoordinates()}><Text style={styles.link}>Buka lokasi di peta →</Text></TouchableOpacity>
+                <TouchableOpacity style={styles.linkRow} onPress={() => void openCoordinates()}><Text style={[styles.link, styles.linkInline]}>Buka lokasi di peta</Text><Feather name="external-link" size={13} color={C.primaryStrong} /></TouchableOpacity>
                 <Text style={styles.muted}>Koordinat: {report.latitude.toFixed(6)}, {report.longitude.toFixed(6)}</Text>
                 {report.akurasi_gps != null && <Text style={styles.muted}>Akurasi ±{Math.round(report.akurasi_gps)} m</Text>}
               </>
@@ -362,7 +364,7 @@ function StatusProgress({ status }: { status: StatusLaporanType }) {
             <View style={styles.progressTrack}>
               <View style={[styles.progressLine, index === 0 && styles.progressLineHidden, index <= activeIndex && styles.progressLineDone]} />
               <View style={[styles.progressDot, done && styles.progressDotDone]}>
-                {done && <Text style={styles.progressCheck}>✓</Text>}
+                {done && <Feather name="check" size={11} color={C.success} />}
               </View>
               <View style={[styles.progressLine, index === PROGRESS_STAGES.length - 1 && styles.progressLineHidden, index < activeIndex && styles.progressLineDone]} />
             </View>
@@ -382,7 +384,7 @@ const styles = StyleSheet.create({
   pageHeadingMobile: { marginBottom: 14 },
   code: { color: C.text, fontSize: 27, fontWeight: '800', marginTop: 8, lineHeight: 35 },
   codeMobile: { fontSize: 23, lineHeight: 30 },
-  reportMeta: { color: C.muted, fontSize: 11, marginTop: 5 },
+  reportMeta: { color: C.muted, fontSize: 11.5, marginTop: 5 },
   detailColumns: { flexDirection: 'row', alignItems: 'flex-start', gap: 18 },
   detailColumnsMobile: { flexDirection: 'column', alignItems: 'stretch', gap: 14 },
   detailMainPanel: { alignSelf: 'stretch', minWidth: 0, borderRadius: CITIZEN_RADIUS.card, padding: 20, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
@@ -401,8 +403,7 @@ const styles = StyleSheet.create({
   progressLineHidden: { backgroundColor: 'transparent' },
   progressDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: '#C9DDEB', backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center' },
   progressDotDone: { borderColor: C.success, backgroundColor: C.successSoft },
-  progressCheck: { color: C.success, fontSize: 9, fontWeight: '900', lineHeight: 11 },
-  progressLabel: { color: C.muted, fontSize: 9.5, marginTop: 6, textAlign: 'center' },
+  progressLabel: { color: C.muted, fontSize: 10.5, marginTop: 6, textAlign: 'center' },
   progressLabelDone: { color: C.success, fontWeight: '700' },
   sectionTitleCompact: { color: C.text, fontWeight: '800', fontSize: 15, marginBottom: 12 },
   statusPill: { alignSelf: 'flex-start', overflow: 'hidden', color: '#1765A2', backgroundColor: '#DCEFFF', fontSize: 11, fontWeight: '700', paddingHorizontal: 13, paddingVertical: 7, borderRadius: CITIZEN_RADIUS.pill },
@@ -416,6 +417,8 @@ const styles = StyleSheet.create({
   body: { color: C.textBody, fontSize: 14, lineHeight: 21 },
   locationBox: { backgroundColor: C.surfaceSubtle, padding: 14, borderRadius: CITIZEN_RADIUS.inner, marginTop: 4, borderWidth: 1, borderColor: C.cardBorder },
   link: { color: C.primaryStrong, fontWeight: '700', marginTop: 9, minHeight: 36, textAlignVertical: 'center' },
+  linkInline: { marginTop: 0 },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 9, minHeight: 36 },
   priorityValue: { fontSize: 19, fontWeight: '800', marginVertical: 6 },
   warningBox: { backgroundColor: C.warningSoft, borderWidth: 1, borderColor: '#E8D09B', borderRadius: CITIZEN_RADIUS.inner, padding: 14, marginTop: 12 },
   warningText: { color: C.warning, fontSize: 13, lineHeight: 20 },
@@ -436,12 +439,15 @@ const styles = StyleSheet.create({
   timelineItem: { flexDirection: 'row', marginBottom: 0 },
   timelineDot: { width: 11, height: 11, borderRadius: 6, backgroundColor: C.primaryStrong, marginTop: 17, marginRight: 11 },
   timelineContent: { flex: 1, paddingVertical: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.cardBorderSoft },
-  historyStatus: { color: C.text, fontWeight: '700', marginBottom: 5 },
+  historyStatusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 5 },
+  historyStatus: { color: C.text, fontWeight: '700' },
   muted: { color: C.muted, fontSize: 13, lineHeight: 20, marginTop: 6 },
   errorTitle: { color: C.text, fontSize: 18, fontWeight: '800', marginBottom: 8, textAlign: 'center' },
   errorText: { color: C.danger, textAlign: 'center', lineHeight: 21 },
   button: { backgroundColor: C.black, minHeight: 46, justifyContent: 'center', paddingHorizontal: 20, borderRadius: 999, marginTop: 16 },
   buttonText: { color: C.white, fontWeight: '700', textAlign: 'center' },
-  backLink: { color: C.primaryStrong, fontWeight: '700', marginTop: 16, minHeight: 40, textAlignVertical: 'center' },
+  backLink: { color: C.primaryStrong, fontWeight: '700', fontSize: 14, lineHeight: 20 },
+  backLinkStandalone: { marginTop: 16, minHeight: 40, textAlignVertical: 'center' },
+  backLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 16, minHeight: 40, paddingVertical: 8 },
   inlineError: { backgroundColor: C.dangerSoft, padding: 12, borderRadius: 14, marginBottom: 12 },
 });

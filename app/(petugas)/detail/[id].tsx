@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  backButtonText: { color: C.textBody, fontSize: 11, fontWeight: '800' },
+  backButtonText: { color: C.textBody, fontSize: 12, fontWeight: '800' },
 
   successBanner: {
     flexDirection: 'row',
@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
   },
   statusHeroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 },
   statusHeroCopy: { flex: 1, minWidth: 0 },
-  statusEyebrow: { color: C.accent, fontSize: 8.5, fontWeight: '800', letterSpacing: 1.3 },
+  statusEyebrow: { color: C.accent, fontSize: 10, fontWeight: '800', letterSpacing: 1.3 },
   statusValue: { color: C.white, fontSize: 24, lineHeight: 30, fontWeight: '900', letterSpacing: -0.5, marginTop: 6 },
   statusBadge: {
     flexDirection: 'row',
@@ -757,7 +757,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   statusBadgeDot: { width: 6, height: 6, borderRadius: 3 },
-  statusBadgeText: { fontSize: 9.5, fontWeight: '800' },
+  statusBadgeText: { fontSize: 10.5, fontWeight: '800' },
   statusMetaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -768,7 +768,7 @@ const styles = StyleSheet.create({
     paddingTop: 13,
   },
   statusMetaItem: { flex: 1, minWidth: 100 },
-  statusMetaLabel: { color: C.navMuted, fontSize: 8, fontWeight: '800', letterSpacing: 0.9 },
+  statusMetaLabel: { color: C.navMuted, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.9 },
   statusMetaValue: { color: C.navText, fontSize: 12, fontWeight: '700', marginTop: 4 },
 
   detailGrid: { flexDirection: 'column' },
@@ -777,7 +777,7 @@ const styles = StyleSheet.create({
   sideColumn: { width: '100%' },
   sideColumnDesktop: { width: 310 },
   actionPanel: { borderColor: C.primaryLine, backgroundColor: C.surface },
-  panelEyebrow: { color: C.textMuted, fontSize: 8.5, fontWeight: '800', letterSpacing: 1.1 },
+  panelEyebrow: { color: C.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 1.1 },
   actionTitle: { color: C.textStrong, fontSize: 17, fontWeight: '900', marginTop: 7 },
   actionBody: { color: C.textBody, fontSize: 12.5, lineHeight: 19, marginTop: 6 },
 
@@ -793,7 +793,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { color: C.white, fontSize: 12.5, fontWeight: '800' },
   disabled: { opacity: 0.55 },
   actionError: { color: C.danger, fontSize: 12, lineHeight: 18, marginTop: 10 },
-  actionHint: { color: C.textMuted, fontSize: 11, lineHeight: 17, marginTop: 9 },
+  actionHint: { color: C.textMuted, fontSize: 12, lineHeight: 18, marginTop: 9 },
   completedChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -806,7 +806,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   completedDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.success },
-  completedText: { color: C.success, fontSize: 10.5, fontWeight: '800' },
+  completedText: { color: C.success, fontSize: 11, fontWeight: '800' },
 
   priorityTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   priorityLabel: { fontSize: 20, fontWeight: '900', marginTop: 6 },
@@ -814,8 +814,8 @@ const styles = StyleSheet.create({
   priorityBadgeText: { fontSize: 11, fontWeight: '900' },
   scoreTrack: { height: 7, borderRadius: 4, backgroundColor: C.surfaceSoft, overflow: 'hidden', marginTop: 14 },
   scoreFill: { height: '100%', borderRadius: 4 },
-  scoreCaption: { color: C.textMuted, fontSize: 10.5, marginTop: 7 },
-  priorityDate: { color: C.textMuted, fontSize: 10, marginTop: 4 },
+  scoreCaption: { color: C.textMuted, fontSize: 11, marginTop: 7 },
+  priorityDate: { color: C.textMuted, fontSize: 11, marginTop: 4 },
 
   descriptionText: { color: C.textBody, fontSize: 13.5, lineHeight: 21, marginTop: 8 },
   infoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
@@ -829,7 +829,7 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingVertical: 4,
   },
-  infoLabel: { color: C.textMuted, fontSize: 9.5, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },
+  infoLabel: { color: C.textMuted, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },
   infoValue: { color: C.textStrong, fontSize: 12.5, fontWeight: '700', lineHeight: 18, marginTop: 5 },
 
   locationButton: {
@@ -845,10 +845,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   locationCopy: { flex: 1, minWidth: 0 },
-  locationLabel: { color: C.primaryDark, fontSize: 8.5, fontWeight: '800', letterSpacing: 1 },
+  locationLabel: { color: C.primaryDark, fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   locationValue: { color: C.primaryDark, fontSize: 12.5, fontWeight: '800', marginTop: 4 },
-  locationHint: { color: C.textBody, fontSize: 10, marginTop: 3 },
-  locationCta: { color: C.primaryDark, fontSize: 11, fontWeight: '800' },
+  locationHint: { color: C.textBody, fontSize: 11, marginTop: 3 },
+  locationCta: { color: C.primaryDark, fontSize: 12, fontWeight: '800' },
 
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   photoCard: {
@@ -870,14 +870,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 8,
   },
-  photoPlaceholderText: { color: C.textMuted, fontSize: 10, textAlign: 'center' },
+  photoPlaceholderText: { color: C.textMuted, fontSize: 11, textAlign: 'center' },
   photoCaptionRow: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 9 },
   photoCaptionDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.accent },
-  photoCaption: { flex: 1, minWidth: 0, color: C.textBody, fontSize: 9.5, fontWeight: '700' },
+  photoCaption: { flex: 1, minWidth: 0, color: C.textBody, fontSize: 10.5, fontWeight: '700' },
 
   uploadPanel: { marginTop: 10, borderStyle: 'dashed', borderColor: C.primaryLine },
   uploadTitle: { color: C.textStrong, fontSize: 14, fontWeight: '900', marginTop: 5 },
-  uploadHint: { color: C.textMuted, fontSize: 11, lineHeight: 17, marginTop: 4 },
+  uploadHint: { color: C.textMuted, fontSize: 12, lineHeight: 18, marginTop: 4 },
   uploadButton: {
     minHeight: 44,
     borderRadius: R.pill,
@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginTop: 12,
   },
-  uploadButtonText: { color: C.primaryDark, fontSize: 11.5, fontWeight: '800' },
+  uploadButtonText: { color: C.primaryDark, fontSize: 12, fontWeight: '800' },
   pickedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   pickedPhoto: { width: 62, height: 62, borderRadius: R.sm, borderWidth: 1, borderColor: C.border },
 
@@ -908,8 +908,8 @@ const styles = StyleSheet.create({
   },
   timelineContent: { flex: 1, minWidth: 0, paddingBottom: 16 },
   historyStatus: { color: C.textStrong, fontSize: 12, fontWeight: '800' },
-  historyDate: { color: C.textMuted, fontSize: 10, marginTop: 3 },
-  historyNote: { color: C.textBody, fontSize: 11.5, lineHeight: 17, marginTop: 5 },
+  historyDate: { color: C.textMuted, fontSize: 11, marginTop: 3 },
+  historyNote: { color: C.textBody, fontSize: 12, lineHeight: 18, marginTop: 5 },
 
   mutedText: { color: C.textMuted, fontSize: 12, lineHeight: 19 },
 });

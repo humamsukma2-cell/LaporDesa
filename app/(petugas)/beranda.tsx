@@ -20,7 +20,7 @@ import {
   PetugasShell,
   PetugasStatCard,
 } from '@/components/PetugasShell';
-import { PETUGAS_COLORS as C, PETUGAS_RADIUS as R } from '@/lib/petugas-theme';
+import { PETUGAS_CARD_SHADOW, PETUGAS_COLORS as C, PETUGAS_RADIUS as R } from '@/lib/petugas-theme';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import type { StatusLaporanType } from '@/types';
 
@@ -302,13 +302,13 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   heroBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.primary },
-  heroBadgeText: { color: C.primaryDark, fontSize: 10.5, fontWeight: '800' },
+  heroBadgeText: { color: C.primaryDark, fontSize: 11, fontWeight: '800' },
 
   statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 
   sectionCount: {
     color: C.textMuted,
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '700',
     borderRadius: R.pill,
     backgroundColor: C.surfaceSoft,
@@ -324,19 +324,19 @@ const styles = StyleSheet.create({
     borderRadius: R.lg,
     borderWidth: 1,
     borderColor: C.border,
-    overflow: 'hidden',
     flexDirection: 'row',
+    ...PETUGAS_CARD_SHADOW,
   },
   taskCardWide: { flexBasis: '48%' },
-  taskAccent: { width: 4 },
+  taskAccent: { width: 4, borderTopLeftRadius: R.lg, borderBottomLeftRadius: R.lg },
   taskBody: { flex: 1, minWidth: 0, padding: 15 },
   taskTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   taskCode: { flex: 1, minWidth: 0, color: C.textStrong, fontSize: 12.5, fontWeight: '800' },
   statusBadge: { borderRadius: R.pill, paddingHorizontal: 9, paddingVertical: 4 },
-  statusBadgeText: { fontSize: 9.5, fontWeight: '800' },
+  statusBadgeText: { fontSize: 10.5, fontWeight: '800' },
   taskCategory: {
     color: C.primaryDark,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pinDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: C.primary },
-  locationText: { flex: 1, minWidth: 0, color: C.textMuted, fontSize: 11 },
+  locationText: { flex: 1, minWidth: 0, color: C.textMuted, fontSize: 11.5 },
   taskDivider: { height: 1, backgroundColor: C.borderSoft, marginTop: 12 },
   taskFooter: {
     flexDirection: 'row',
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
     gap: 10,
     marginTop: 10,
   },
-  taskDate: { flex: 1, minWidth: 0, color: C.textMuted, fontSize: 10 },
+  taskDate: { flex: 1, minWidth: 0, color: C.textMuted, fontSize: 11 },
   taskCta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     paddingRight: 7,
     paddingVertical: 5,
   },
-  taskCtaText: { color: C.primaryDark, fontSize: 10, fontWeight: '800' },
+  taskCtaText: { color: C.primaryDark, fontSize: 11, fontWeight: '800' },
   taskCtaArrow: { color: C.primaryDark, fontSize: 15, fontWeight: '800', marginTop: -1 },
 
   statePanel: {
@@ -385,11 +385,7 @@ const styles = StyleSheet.create({
     minHeight: 220,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: C.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    elevation: 2,
+    ...PETUGAS_CARD_SHADOW,
   },
   stateTitle: { color: C.textStrong, fontSize: 16, fontWeight: '900', marginTop: 12, textAlign: 'center' },
   stateText: { color: C.textMuted, fontSize: 12.5, lineHeight: 19, textAlign: 'center', marginTop: 7, maxWidth: 420 },

@@ -16,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { KATEGORI_INFRASTRUKTUR, FOTO_CONFIG } from '@/lib/constants';
@@ -329,7 +330,7 @@ export default function BuatLaporanScreen() {
           scrollEventThrottle={16}
         >
           <View style={styles.successPanel}>
-            <View style={styles.successBadge}><Text style={styles.successBadgeText}>✓</Text></View>
+            <View style={styles.successBadge}><Feather name="check" size={28} color={C.success} /></View>
             <Text style={styles.successTitle}>Laporan berhasil dikirim</Text>
             <Text style={styles.successBody}>
               Petugas desa akan memeriksa laporan Anda. Status terbaru dapat dilihat kapan saja di Riwayat.
@@ -376,19 +377,23 @@ export default function BuatLaporanScreen() {
         >
           <View style={styles.stepCard}>
             <View style={styles.step}>
-              <Text style={[styles.stepCircle, detailDone && styles.stepCircleDone]}>{detailDone ? '✓' : '1'}</Text>
+              <View style={[styles.stepCircle, detailDone && styles.stepCircleDone]}>
+                {detailDone ? <Feather name="check" size={18} color={C.success} /> : <Text style={styles.stepCircleText}>1</Text>}
+              </View>
               <Text style={[styles.stepLabel, detailDone && styles.stepLabelDone]}>Detail</Text>
             </View>
             <View style={styles.stepLine} />
             <View style={styles.step}>
-              <Text style={[styles.stepCircle, detailDone && !locationDone && styles.stepCircleActive, locationDone && styles.stepCircleDone]}>
-                {locationDone ? '✓' : '2'}
-              </Text>
+              <View style={[styles.stepCircle, detailDone && !locationDone && styles.stepCircleActive, locationDone && styles.stepCircleDone]}>
+                {locationDone ? <Feather name="check" size={18} color={C.success} /> : <Text style={[styles.stepCircleText, detailDone && styles.stepCircleTextActive]}>2</Text>}
+              </View>
               <Text style={[styles.stepLabel, locationDone && styles.stepLabelDone]}>Foto & lokasi</Text>
             </View>
             <View style={styles.stepLine} />
             <View style={styles.step}>
-              <Text style={[styles.stepCircle, detailDone && locationDone && styles.stepCircleActive]}>3</Text>
+              <View style={[styles.stepCircle, detailDone && locationDone && styles.stepCircleActive]}>
+                <Text style={[styles.stepCircleText, detailDone && locationDone && styles.stepCircleTextActive]}>3</Text>
+              </View>
               <Text style={styles.stepLabel}>Kirim</Text>
             </View>
             <View style={styles.stepNote}>
@@ -495,7 +500,7 @@ export default function BuatLaporanScreen() {
                       onPress={() => removePhoto(photo.uri)}
                       disabled={busy}
                     >
-                      <Text style={styles.removePhotoText}>×</Text>
+                      <Feather name="x" size={16} color={C.danger} />
                     </TouchableOpacity>
                     <Text style={styles.photoSize}>{(photo.size / (1024 * 1024)).toFixed(2)} MB</Text>
                   </View>
@@ -548,9 +553,11 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 0, paddingTop: 18, paddingBottom: 24, width: '100%', alignSelf: 'center' },
   stepCard: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, borderRadius: CITIZEN_RADIUS.card, padding: 16, marginBottom: 16, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
   step: { alignItems: 'center', gap: 4 },
-  stepCircle: { width: 38, height: 38, borderRadius: 20, backgroundColor: '#E8F2FC', color: C.muted, textAlign: 'center', textAlignVertical: 'center', fontWeight: '700', lineHeight: 38 },
-  stepCircleActive: { backgroundColor: '#BDE5FF', color: C.text },
-  stepCircleDone: { backgroundColor: C.successSoft, color: C.success },
+  stepCircle: { width: 38, height: 38, borderRadius: 20, backgroundColor: '#E8F2FC', alignItems: 'center', justifyContent: 'center' },
+  stepCircleActive: { backgroundColor: '#BDE5FF' },
+  stepCircleDone: { backgroundColor: C.successSoft },
+  stepCircleText: { color: C.muted, fontWeight: '700', fontSize: 14 },
+  stepCircleTextActive: { color: C.text },
   stepLabel: { color: C.muted, fontSize: 10 },
   stepLabelDone: { color: C.success, fontWeight: '700' },
   stepLine: { height: 1, width: 18, backgroundColor: '#B9D7EA', marginBottom: 16 },
@@ -585,8 +592,7 @@ const styles = StyleSheet.create({
   photoItem: { width: 110, backgroundColor: C.surfaceSubtle, borderRadius: CITIZEN_RADIUS.inner, padding: 7, borderWidth: 1, borderColor: C.cardBorder, position: 'relative' },
   photo: { width: 96, height: 96, borderRadius: 10 },
   removePhotoButton: { position: 'absolute', top: 12, right: 12, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.94)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#F2C9CF' },
-  removePhotoText: { color: C.danger, fontSize: 17, fontWeight: '800', lineHeight: 20 },
-  photoSize: { color: C.muted, fontSize: 10, marginTop: 5, textAlign: 'center' },
+  photoSize: { color: C.muted, fontSize: 11, marginTop: 5, textAlign: 'center' },
   locationText: { color: C.textBody, fontSize: 13, lineHeight: 20, marginTop: 8, padding: 13, borderRadius: CITIZEN_RADIUS.inner, borderWidth: 1, borderColor: C.cardBorder, backgroundColor: C.surfaceSubtle },
   feedbackBox: { borderWidth: 1, borderRadius: CITIZEN_RADIUS.inner, padding: 12, marginBottom: 12 },
   errorBox: { backgroundColor: C.dangerSoft, borderColor: '#F2C9CF' },
@@ -601,7 +607,6 @@ const styles = StyleSheet.create({
   successContent: { paddingTop: 24, paddingBottom: 32, flexGrow: 1, justifyContent: 'center' },
   successPanel: { alignSelf: 'center', width: '100%', maxWidth: 520, backgroundColor: C.surface, borderRadius: CITIZEN_RADIUS.card, borderWidth: 1, borderColor: C.cardBorder, padding: 24, ...CITIZEN_CARD_SHADOW },
   successBadge: { width: 58, height: 58, borderRadius: 29, backgroundColor: C.successSoft, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
-  successBadgeText: { color: C.success, fontSize: 26, fontWeight: '900' },
   successTitle: { color: C.text, fontSize: 21, fontWeight: '800', textAlign: 'center', marginTop: 16 },
   successBody: { color: C.muted, fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 8 },
   successCodeBox: { backgroundColor: C.surfaceSubtle, borderWidth: 1, borderColor: C.cardBorder, borderRadius: CITIZEN_RADIUS.inner, padding: 14, marginTop: 20, alignItems: 'center' },

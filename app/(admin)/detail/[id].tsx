@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
@@ -392,7 +393,8 @@ export default function DetailLaporanAdminScreen() {
             note="Periksa rincian laporan, tentukan tindak lanjut, lalu kelola RAB bila diperlukan."
             accessory={(
               <TouchableOpacity style={styles.backChip} accessibilityRole="button" accessibilityLabel="Kembali ke daftar laporan" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(admin)/daftar-laporan'))}>
-                <Text style={styles.backChipText}>‹ Kembali</Text>
+                <Feather name="chevron-left" size={14} color={C.textBody} />
+                <Text style={styles.backChipText}>Kembali</Text>
               </TouchableOpacity>
             )}
           />
@@ -710,9 +712,15 @@ export default function DetailLaporanAdminScreen() {
           <View key={entry.id} style={styles.timelineItem}>
             <View style={styles.timelineDot} />
             <View style={styles.timelineContent}>
-              <Text style={styles.historyStatus}>
-                {entry.status_lama ? `${statusMeta(entry.status_lama).label} → ` : ''}{statusMeta(entry.status_baru).label}
-              </Text>
+              <View style={styles.historyStatusRow}>
+                {!!entry.status_lama && (
+                  <>
+                    <Text style={styles.historyStatus}>{statusMeta(entry.status_lama).label}</Text>
+                    <Feather name="arrow-right" size={12} color={C.textMuted} />
+                  </>
+                )}
+                <Text style={styles.historyStatus}>{statusMeta(entry.status_baru).label}</Text>
+              </View>
               <Text style={styles.muted}>{formatDateTime(entry.waktu)}</Text>
               {!!entry.catatan && <Text style={styles.body}>{entry.catatan}</Text>}
             </View>
@@ -725,7 +733,7 @@ export default function DetailLaporanAdminScreen() {
 }
 
 function Info({ label, value }: { label: string; value: string }) {
-  return <View style={styles.card}><Text style={styles.infoLabel}>{label}</Text><Text style={styles.body}>{value}</Text></View>;
+  return <View style={styles.infoCard}><Text style={styles.infoLabel}>{label}</Text><Text style={styles.body}>{value}</Text></View>;
 }
 
 const styles = StyleSheet.create({
@@ -746,6 +754,7 @@ const styles = StyleSheet.create({
   statusValue: { fontSize: 17, fontWeight: '800', marginTop: 4 },
   sectionTitle: { color: C.text, fontWeight: '800', fontSize: 17, marginTop: 24, marginBottom: 10 },
   card: { backgroundColor: C.surface, padding: 15, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
+  infoCard: { backgroundColor: C.surface, padding: 15, borderRadius: 12, marginBottom: 10, borderWidth: 1, borderColor: C.border },
   infoLabel: { color: C.textSubtle, fontSize: 11.5, marginBottom: 5, marginTop: 4, letterSpacing: 0.2 },
   body: { color: C.textBody, fontSize: 14, lineHeight: 21 },
   link: { color: C.primary, fontWeight: '700', marginTop: 9 },
@@ -781,7 +790,8 @@ const styles = StyleSheet.create({
   timelineItem: { flexDirection: 'row', marginBottom: 16 },
   timelineDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: C.primary, marginTop: 6, marginRight: 11 },
   timelineContent: { flex: 1, backgroundColor: C.surface, padding: 13, borderRadius: 12, borderWidth: 1, borderColor: C.border },
-  historyStatus: { color: C.text, fontWeight: '700', marginBottom: 5 },
+  historyStatusRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginBottom: 5 },
+  historyStatus: { color: C.text, fontWeight: '700' },
   scoreRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, paddingVertical: 6 },
   scoreLabel: { color: C.textSubtle, fontSize: 13, flexShrink: 1 },
   scoreValue: { color: C.text, fontSize: 13, fontWeight: '700', textAlign: 'right' },
@@ -814,6 +824,6 @@ const styles = StyleSheet.create({
   button: { backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 9, marginTop: 16 },
   buttonText: { color: C.onPrimary, fontWeight: '700' },
   backLink: { color: C.primary, fontWeight: '700', marginTop: 16 },
-  backChip: { borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', marginTop: 16 },
+  backChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', marginTop: 16 },
   backChipText: { color: C.textBody, fontWeight: '700', fontSize: 12 },
 });

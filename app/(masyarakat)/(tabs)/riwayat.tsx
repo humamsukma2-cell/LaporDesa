@@ -18,13 +18,13 @@ type ReportItem = {
 };
 
 const STATUS: Record<StatusLaporanType, { label: string; color: string; bg: string }> = {
-  pending: { label: 'Menunggu verifikasi', color: '#8A6100', bg: '#FFF2D5' },
-  needs_information: { label: 'Perlu informasi', color: '#6B46C1', bg: '#EFE7FF' },
-  verified: { label: 'Terverifikasi', color: '#1E6A96', bg: '#E1F0FA' },
-  assigned: { label: 'Ditugaskan', color: '#1E6A96', bg: '#E1F0FA' },
-  in_progress: { label: 'Sedang ditangani', color: '#A85A0E', bg: '#FFEBD8' },
-  resolved: { label: 'Selesai', color: '#08745C', bg: '#DDF5EC' },
-  rejected: { label: 'Ditolak', color: '#A33A3F', bg: '#FBECEC' },
+  pending: { label: 'Menunggu verifikasi', color: '#B7791F', bg: '#FEFCBF' },
+  needs_information: { label: 'Perlu informasi', color: '#6B46C1', bg: '#E9D8FD' },
+  verified: { label: 'Terverifikasi', color: '#2B6CB0', bg: '#DBEAFE' },
+  assigned: { label: 'Ditugaskan', color: '#2C5282', bg: '#E0E7FF' },
+  in_progress: { label: 'Sedang ditangani', color: '#C05621', bg: '#FEEBC8' },
+  resolved: { label: 'Selesai', color: '#2F855A', bg: '#C6F6D5' },
+  rejected: { label: 'Ditolak', color: '#C53030', bg: '#FED7D7' },
 };
 
 type FilterKey = 'all' | 'action' | 'progress' | 'resolved' | 'rejected';
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   filterTextActive: { color: C.text, fontWeight: '700' },
   resultHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 14, marginBottom: 14, flexWrap: 'wrap' },
   resultCount: { color: C.text, fontSize: 13, fontWeight: '700' },
-  sortLabel: { color: C.muted, fontSize: 11 },
+  sortLabel: { color: C.muted, fontSize: 12 },
   filterEmpty: { paddingVertical: 32, alignItems: 'center' },
   list: { paddingTop: 3, paddingBottom: 24, gap: 16, width: '100%' },
   columnWrapper: { gap: 16 },
@@ -261,11 +261,11 @@ const styles = StyleSheet.create({
   cardDesktop: { flex: 1 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', columnGap: 10, rowGap: 6 },
   code: { color: C.text, fontSize: 14, fontWeight: '800', flexShrink: 1, minWidth: 0 },
-  status: { fontSize: 11, fontWeight: '700', textAlign: 'right', flexShrink: 1, marginLeft: 'auto', backgroundColor: C.primarySoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, overflow: 'hidden' },
+  status: { fontSize: 11.5, fontWeight: '700', textAlign: 'right', flexShrink: 1, marginLeft: 'auto', backgroundColor: C.primarySoft, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, overflow: 'hidden' },
   category: { color: C.primaryStrong, fontWeight: '700', marginTop: 11, fontSize: 12 },
   description: { color: C.textBody, fontSize: 14, lineHeight: 21, marginTop: 6 },
   date: { color: C.muted, fontSize: 12, marginTop: 10 },
   rabAlert: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingVertical: 9, paddingHorizontal: 11, borderRadius: CITIZEN_RADIUS.inner, backgroundColor: '#DDF0FF', borderWidth: 1, borderColor: '#BEE0FA' },
   rabAlertDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.primaryStrong },
-  rabAlertText: { color: C.primaryStrong, fontSize: 11.5, fontWeight: '700', flexShrink: 1, lineHeight: 16 },
+  rabAlertText: { color: C.primaryStrong, fontSize: 12, fontWeight: '700', flexShrink: 1, lineHeight: 17 },
 });

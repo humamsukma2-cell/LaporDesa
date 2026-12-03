@@ -4,6 +4,7 @@ import * as Print from 'expo-print';
 import { jsPDF } from 'jspdf';
 import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { AdminPageFooter, AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
@@ -357,7 +358,8 @@ export default function KelolaRabAdminScreen() {
             note="Aplikasi membuat PDF resmi secara otomatis dari data yang Anda isi."
             accessory={(
               <TouchableOpacity style={styles.backChip} accessibilityRole="button" accessibilityLabel="Kembali ke detail laporan" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(admin)/daftar-laporan'))}>
-                <Text style={styles.backChipText}>‹ Kembali</Text>
+                <Feather name="chevron-left" size={14} color={C.textBody} />
+                <Text style={styles.backChipText}>Kembali</Text>
               </TouchableOpacity>
             )}
           />
@@ -412,7 +414,7 @@ export default function KelolaRabAdminScreen() {
             ))}
           </View>
         )}
-        <TouchableOpacity style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(admin)/daftar-laporan'))}><Text style={styles.backText}>‹ Kembali ke detail laporan</Text></TouchableOpacity>
+        <TouchableOpacity style={styles.backButton} onPress={() => (router.canGoBack() ? router.back() : router.replace('/(admin)/daftar-laporan'))}><Feather name="chevron-left" size={15} color={C.primary} /><Text style={styles.backText}>Kembali ke detail laporan</Text></TouchableOpacity>
         <AdminPageFooter note="Dokumen RAB diterbitkan dari data laporan desa." />
       </ScrollView>
       </AdminShell>
@@ -550,8 +552,8 @@ const styles = StyleSheet.create({
   publishedBadge: { color: C.primary, fontWeight: '900', marginBottom: 10, letterSpacing: 0.4, fontSize: 11 },
   summary: { color: C.primaryDark, fontWeight: '800', fontSize: 16, marginTop: 8 },
   muted: { color: C.textMuted, fontSize: 12, lineHeight: 18, marginTop: 5 },
-  backButton: { padding: 13, alignItems: 'center', marginTop: 12 },
+  backButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 13, marginTop: 12 },
   backText: { color: C.primary, fontWeight: '700' },
-  backChip: { borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', marginTop: 12 },
+  backChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', marginTop: 12 },
   backChipText: { color: C.textBody, fontWeight: '700', fontSize: 12 },
 });
