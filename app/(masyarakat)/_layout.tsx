@@ -19,7 +19,7 @@ export default function MasyarakatLayout() {
   if (loading || !profile || profile.peran !== 'masyarakat') {
     return (
       <View style={styles.container}>
-        <ActivityIndicator size="large" color="#2196F3" />
+        <ActivityIndicator size="large" color={CITIZEN_COLORS.primaryStrong} />
       </View>
     );
   }
@@ -39,6 +39,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: CITIZEN_COLORS.background,
   },
 });

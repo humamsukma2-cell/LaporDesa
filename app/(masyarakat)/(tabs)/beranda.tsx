@@ -136,7 +136,7 @@ export default function BerandaMasyarakatScreen() {
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
                   <Text style={styles.metricLabel}>Total Laporan</Text>
-                  <View style={styles.metricIcon}><Feather name="file-text" size={18} color="#1E7BA8" /></View>
+                  <View style={styles.metricIcon}><Feather name="file-text" size={18} color={C.roleAccentStrong} /></View>
                 </View>
                 <Text style={styles.metricValue}>{reports.length}</Text>
                 <Text style={styles.metricHint}>Seluruh laporan Anda</Text>
@@ -145,7 +145,7 @@ export default function BerandaMasyarakatScreen() {
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
                   <Text style={styles.metricLabel}>Sedang diproses</Text>
-                  <View style={styles.warningIcon}><Feather name="alert-circle" size={18} color="#A86A13" /></View>
+                  <View style={styles.warningIcon}><Feather name="alert-circle" size={18} color={C.warning} /></View>
                 </View>
                 <Text style={styles.metricValue}>{activeCount}</Text>
                 <Text style={styles.metricHint}>Masih dalam penanganan</Text>
@@ -154,7 +154,7 @@ export default function BerandaMasyarakatScreen() {
               <View style={styles.metricCard}>
                 <View style={styles.metricTop}>
                   <Text style={styles.metricLabel}>Selesai</Text>
-                  <View style={styles.successIcon}><Feather name="check-circle" size={18} color="#17805D" /></View>
+                  <View style={styles.successIcon}><Feather name="check-circle" size={18} color={C.success} /></View>
                 </View>
                 <Text style={styles.metricValue}>{resolvedCount}</Text>
                 <Text style={styles.metricHint}>{hasReports ? `${((resolvedCount / reports.length) * 100).toFixed(1).replace('.', ',')}% dari seluruh laporan` : 'Belum ada laporan selesai'}</Text>
@@ -320,7 +320,7 @@ function StatusRow({
   tone: 'pending' | 'progress' | 'done' | 'rejected';
   last?: boolean;
 }) {
-  const dot = { pending: '#C6AA65', progress: '#4C8FC0', done: '#75A98F', rejected: '#C47C7D' }[tone];
+  const dot = { pending: C.warning, progress: C.roleAccentStrong, done: C.success, rejected: C.danger }[tone];
   return (
     <View style={[styles.statusRow, last && styles.statusRowLast]}>
       <View style={[styles.statusDot, { backgroundColor: dot }]} />
@@ -342,9 +342,9 @@ const styles = StyleSheet.create({
   metricCard: { flexGrow: 1, flexBasis: 150, minHeight: 138, backgroundColor: C.surface, padding: 16, borderRadius: CITIZEN_RADIUS.card, borderWidth: 1, borderColor: C.cardBorder, ...CITIZEN_CARD_SHADOW },
   metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   metricLabel: { color: C.muted, fontSize: 13, fontWeight: '500' },
-  metricIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#E4F1F9', justifyContent: 'center', alignItems: 'center' },
-  warningIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#FBF1DF', justifyContent: 'center', alignItems: 'center' },
-  successIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: '#E8F3ED', justifyContent: 'center', alignItems: 'center' },
+  metricIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.roleAccentSoft, justifyContent: 'center', alignItems: 'center' },
+  warningIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.warningSoft, justifyContent: 'center', alignItems: 'center' },
+  successIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.successSoft, justifyContent: 'center', alignItems: 'center' },
   metricValue: { color: C.text, fontSize: 32, fontWeight: '800', marginTop: 1 },
   metricHint: { color: C.muted, fontSize: 12, marginTop: 'auto', paddingTop: 12 },
 
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
   primaryButtonPressed: { backgroundColor: C.primaryStrongPressed, transform: [{ translateY: 1 }] },
   primaryButtonText: { color: C.white, fontWeight: '700', fontSize: 14 },
 
-  errorBox: { marginTop: 16, backgroundColor: C.dangerSoft, borderWidth: 1, borderColor: '#F2C9CF', borderRadius: CITIZEN_RADIUS.inner, padding: 14 },
+  errorBox: { marginTop: 16, backgroundColor: C.dangerSoft, borderWidth: 1, borderColor: C.dangerBorder, borderRadius: CITIZEN_RADIUS.inner, padding: 14 },
   errorText: { color: C.danger, fontSize: 13, lineHeight: 20 },
   retryButton: { alignSelf: 'flex-start', backgroundColor: C.danger, borderRadius: CITIZEN_RADIUS.pill, paddingHorizontal: 16, paddingVertical: 9, marginTop: 10 },
   retryText: { color: C.white, fontWeight: '700', fontSize: 12 },

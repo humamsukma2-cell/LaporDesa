@@ -27,20 +27,25 @@ import { CITIZEN_BOTTOM_NAV_SHADOW, CITIZEN_CARD_SHADOW } from '@/lib/masyarakat
  */
 
 const M = {
-  background: '#FFFFFF',
+  background: '#FAF6EE',
   surface: '#FFFFFF',
-  border: '#DCE9F4',
-  borderSoft: '#EAF2F9',
-  sidebar: '#B9E0F5',
-  sidebarDeep: '#0C3448',
-  sidebarText: '#163A4B',
-  sidebarMuted: '#4B6E7E',
-  sidebarActive: '#8FCFF0',
-  text: '#1B3430',
-  textStrong: '#1E293B',
-  textMuted: '#5C737E',
-  textSubtle: '#5C747E',
-  black: '#0B0F14',
+  border: '#E8DCCD',
+  borderSoft: '#F1E8DC',
+  sidebar: '#F7F1E8',
+  sidebarDeep: '#2E2620',
+  sidebarText: '#4A3F37',
+  sidebarMuted: '#6F6055',
+  sidebarActive: '#FFFFFF',
+  brand: '#8C4A32',
+  roleAccent: '#3E7FA8',
+  roleAccentStrong: '#2F6F96',
+  roleAccentSoft: '#E1EFF8',
+  roleAccentSoftDeep: '#CFE3F0',
+  text: '#2E2620',
+  textStrong: '#2E2620',
+  textMuted: '#6F6055',
+  textSubtle: '#6F6055',
+  black: '#2E2620',
   white: '#FFFFFF',
   danger: '#B42332',
 } as const;
@@ -253,7 +258,7 @@ export function MasyarakatShell({ children }: { children: React.ReactNode }) {
 
 /**
  * Floating pill navigation untuk mobile.
- * Default transparan, hover & active hitam dengan ikon/teks putih.
+ * Default transparan, hover & active memakai biru peran yang lembut.
  */
 function MasyarakatBottomNav({ active, onNavigate }: { active: string; onNavigate: (route: string) => void }) {
   const [hovered, setHovered] = useState('');
@@ -280,7 +285,7 @@ function MasyarakatBottomNav({ active, onNavigate }: { active: string; onNavigat
                 webTransition,
               ]}
             >
-              <Feather name={item.icon} size={19} color={hot ? M.white : '#182A3A'} />
+              <Feather name={item.icon} size={19} color={hot ? M.roleAccentStrong : M.text} />
               <Text style={[styles.bottomNavLabel, hot && styles.bottomNavLabelHot]}>
                 {item.label}
               </Text>
@@ -325,21 +330,21 @@ const styles = StyleSheet.create({
 
   sidebar: { width: 248, backgroundColor: M.sidebar, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
   sidebarTablet: { width: 216 },
-  brandName: { color: M.sidebarDeep, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
+  brandName: { color: M.brand, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
   brandCaption: { color: M.sidebarMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 4 },
   sideCaption: { color: M.sidebarMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
   navList: { gap: 4 },
   sideNav: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 10, paddingHorizontal: 12, minHeight: 48, marginTop: 2 },
-  sideNavActive: { backgroundColor: M.sidebarActive, borderLeftWidth: 3, borderLeftColor: M.sidebarDeep },
-  sideNavDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#5D8AA0' },
-  sideNavDotActive: { backgroundColor: M.sidebarDeep },
+  sideNavActive: { backgroundColor: M.sidebarActive, borderLeftWidth: 3, borderLeftColor: M.roleAccent },
+  sideNavDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#A18F7F' },
+  sideNavDotActive: { backgroundColor: M.roleAccent },
   sideNavText: { color: M.sidebarText, fontSize: 14, fontWeight: '500' },
   sideNavTextActive: { color: M.sidebarDeep, fontWeight: '800' },
   sidebarSpacer: { flex: 1 },
 
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: 'rgba(12,52,72,0.16)', paddingTop: 20, marginTop: 16 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: 'rgba(46,38,32,0.14)', paddingTop: 20, marginTop: 16 },
   profileIdentity: { flex: 1, minWidth: 0 },
-  profileInitialWrap: { width: 44, height: 44, borderRadius: 13, backgroundColor: '#2C7CA6', alignItems: 'center', justifyContent: 'center', shadowColor: '#0C3448', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.18, shadowRadius: 6, elevation: 2 },
+  profileInitialWrap: { width: 44, height: 44, borderRadius: 13, backgroundColor: M.roleAccent, alignItems: 'center', justifyContent: 'center', shadowColor: '#5E3D2E', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.16, shadowRadius: 6, elevation: 2 },
   profileInitial: { color: M.white, fontWeight: '800', fontSize: 17, lineHeight: 21 },
   profileName: { color: M.sidebarDeep, fontWeight: '800', fontSize: 14, letterSpacing: -0.1 },
   profileRole: { color: M.sidebarMuted, fontSize: 11.5, marginTop: 3, fontWeight: '500' },
@@ -353,7 +358,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     borderWidth: 1,
     borderColor: 'rgba(180,35,50,0.30)',
-    backgroundColor: 'rgba(255,255,255,0.35)',
+    backgroundColor: 'rgba(255,255,255,0.55)',
   },
   signOutText: { color: M.danger, fontWeight: '600', fontSize: 14 },
 
@@ -363,10 +368,10 @@ const styles = StyleSheet.create({
   topbarBreadcrumb: { color: M.textMuted, fontSize: 12 },
 
   mobileBar: { minHeight: 64, paddingHorizontal: 16, backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mobileBrandName: { color: '#1E7BA8', fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
+  mobileBrandName: { color: M.brand, fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
   mobileSection: { flex: 1, minWidth: 0, color: M.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'right' },
-  mobileAvatar: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#E4F1F9', borderWidth: 1, borderColor: '#CFE5F4', alignItems: 'center', justifyContent: 'center' },
-  mobileAvatarText: { color: '#1E6A96', fontSize: 11, fontWeight: '900' },
+  mobileAvatar: { width: 38, height: 38, borderRadius: 12, backgroundColor: M.roleAccentSoft, borderWidth: 1, borderColor: M.roleAccentSoftDeep, alignItems: 'center', justifyContent: 'center' },
+  mobileAvatarText: { color: M.roleAccentStrong, fontSize: 11, fontWeight: '900' },
 
   body: { flex: 1, minHeight: 0 },
 
@@ -386,25 +391,25 @@ const styles = StyleSheet.create({
     ...CITIZEN_BOTTOM_NAV_SHADOW,
   },
   bottomNavItem: { flex: 1, minHeight: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 4 },
-  bottomNavItemHot: { backgroundColor: M.black },
+  bottomNavItemHot: { backgroundColor: M.roleAccentSoftDeep },
   bottomNavItemPressed: { opacity: 0.88 },
-  bottomNavLabel: { color: '#182A3A', fontSize: 11.5 },
-  bottomNavLabelHot: { color: M.white, fontWeight: '700' },
+  bottomNavLabel: { color: M.text, fontSize: 11.5 },
+  bottomNavLabelHot: { color: M.roleAccentStrong, fontWeight: '700' },
 
   pageHeader: { backgroundColor: M.surface, borderBottomWidth: 1, borderBottomColor: M.border, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 16 },
   pageHeaderDesktop: { paddingHorizontal: 40, paddingTop: 28, paddingBottom: 24 },
-  eyebrow: { color: '#1E7BA8', fontSize: 11.5, letterSpacing: 1.1, fontWeight: '800' },
+  eyebrow: { color: M.brand, fontSize: 11.5, letterSpacing: 1.1, fontWeight: '800' },
   pageTitle: { color: M.textStrong, fontSize: 24, lineHeight: 30, fontWeight: '800', marginTop: 6 },
   pageTitleDesktop: { fontSize: 30, lineHeight: 38 },
   pageSubtitle: { color: M.textStrong, fontSize: 15, fontWeight: '600', marginTop: 6 },
-  pageNote: { color: '#64748B', fontSize: 14, marginTop: 5, lineHeight: 20 },
+  pageNote: { color: M.textMuted, fontSize: 14, marginTop: 5, lineHeight: 20 },
 
   pageFooter: { marginTop: 24, marginHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: M.border, flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', paddingBottom: 24 },
   pageFooterDesktop: { marginHorizontal: 40, paddingBottom: 28 },
   footerText: { color: M.textMuted, fontSize: 11 },
 
   accountRoot: { flex: 1, justifyContent: 'flex-end' },
-  accountOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(12,27,42,0.36)' },
+  accountOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(58,36,28,0.34)' },
   accountSheet: {
     width: '100%',
     maxWidth: 440,
@@ -419,8 +424,8 @@ const styles = StyleSheet.create({
   },
   accountHandle: { width: 42, height: 4, borderRadius: 2, backgroundColor: M.border, alignSelf: 'center', marginBottom: 18 },
   accountProfile: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  accountAvatar: { width: 56, height: 56, borderRadius: 16, backgroundColor: '#E4F1F9', borderWidth: 1, borderColor: '#CFE5F4', alignItems: 'center', justifyContent: 'center' },
-  accountAvatarText: { color: '#1E6A96', fontSize: 17, fontWeight: '900' },
+  accountAvatar: { width: 56, height: 56, borderRadius: 16, backgroundColor: M.roleAccentSoft, borderWidth: 1, borderColor: M.roleAccentSoftDeep, alignItems: 'center', justifyContent: 'center' },
+  accountAvatarText: { color: M.roleAccentStrong, fontSize: 17, fontWeight: '900' },
   accountCopy: { flex: 1, minWidth: 0 },
   accountName: { color: M.textStrong, fontSize: 17, fontWeight: '800' },
   accountRole: { color: M.textMuted, fontSize: 12, marginTop: 3 },
