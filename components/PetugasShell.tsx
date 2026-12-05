@@ -234,17 +234,19 @@ export function PetugasPageHeader({
 
   return (
     <View style={[styles.pageHeader, desktop && styles.pageHeaderDesktop]}>
-      <View style={styles.pageHeaderCopy}>
-        <Text style={styles.pageEyebrow}>{eyebrow}</Text>
-        <Text style={[styles.pageTitle, desktop && styles.pageTitleDesktop]}>{title}</Text>
-        {!!subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
-        {!!note && <Text style={styles.pageNote}>{note}</Text>}
-      </View>
-      {!!accessory && (
-        <View style={[styles.pageHeaderAccessory, !desktop && styles.pageHeaderAccessoryMobile]}>
-          {accessory}
+      <View style={[styles.pageHeaderInner, desktop && styles.pageHeaderInnerDesktop]}>
+        <View style={styles.pageHeaderCopy}>
+          <Text style={styles.pageEyebrow}>{eyebrow}</Text>
+          <Text style={[styles.pageTitle, desktop && styles.pageTitleDesktop]}>{title}</Text>
+          {!!subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
+          {!!note && <Text style={styles.pageNote}>{note}</Text>}
         </View>
-      )}
+        {!!accessory && (
+          <View style={[styles.pageHeaderAccessory, !desktop && styles.pageHeaderAccessoryMobile]}>
+            {accessory}
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -453,30 +455,38 @@ const styles = StyleSheet.create({
     maxWidth: 1200,
     alignSelf: 'center',
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 18,
   },
-  bodyInnerWide: { paddingHorizontal: 32, paddingTop: 24 },
+  bodyInnerWide: { paddingHorizontal: 32, paddingTop: 26 },
 
   pageHeader: {
     backgroundColor: C.surface,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
-    paddingHorizontal: 16,
     paddingTop: 20,
     paddingBottom: 18,
   },
   pageHeaderDesktop: {
-    paddingHorizontal: 32,
-    paddingTop: 28,
-    paddingBottom: 24,
+    paddingTop: 30,
+    paddingBottom: 26,
+  },
+  pageHeaderInner: {
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  pageHeaderInnerDesktop: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: 24,
+    paddingHorizontal: 32,
   },
   pageHeaderCopy: { flexShrink: 1, minWidth: 0 },
   pageHeaderAccessory: { flexShrink: 0 },
-  pageHeaderAccessoryMobile: { alignSelf: 'flex-start', marginTop: 12 },
+  pageHeaderAccessoryMobile: { alignSelf: 'flex-start', marginTop: 4 },
   pageEyebrow: { color: C.brand, fontSize: 12, letterSpacing: 1.1, fontWeight: '800' },
   pageTitle: { color: C.textStrong, fontSize: 25, lineHeight: 31, fontWeight: '800', marginTop: 6, letterSpacing: -0.4 },
   pageTitleDesktop: { fontSize: 30, lineHeight: 38 },
@@ -488,7 +498,7 @@ const styles = StyleSheet.create({
     borderRadius: R.lg,
     borderWidth: 1,
     borderColor: C.border,
-    padding: 16,
+    padding: 18,
     ...PETUGAS_CARD_SHADOW,
   },
   panelFlush: { padding: 0 },
@@ -498,8 +508,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 12,
-    marginTop: 22,
-    marginBottom: 10,
+    marginTop: 24,
+    marginBottom: 11,
   },
   sectionTitleCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
   sectionTitleAccent: { width: 3, height: 22, borderRadius: 2, backgroundColor: C.accent },
@@ -514,7 +524,7 @@ const styles = StyleSheet.create({
     borderRadius: R.lg,
     borderWidth: 1,
     borderColor: C.border,
-    padding: 15,
+    padding: 16,
     ...PETUGAS_SOFT_SHADOW,
   },
   statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

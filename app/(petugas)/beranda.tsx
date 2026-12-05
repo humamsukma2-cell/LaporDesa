@@ -304,7 +304,7 @@ const styles = StyleSheet.create({
   heroBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.accent },
   heroBadgeText: { color: C.accentDeep, fontSize: 11, fontWeight: '800' },
 
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
 
   sectionCount: {
     color: C.textMuted,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  taskGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  taskGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   taskCard: {
     flexBasis: '100%',
     backgroundColor: C.surface,
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   },
   taskCardWide: { flexBasis: '48%' },
   taskAccent: { width: 4, borderTopLeftRadius: R.lg, borderBottomLeftRadius: R.lg },
-  taskBody: { flex: 1, minWidth: 0, padding: 15 },
+  taskBody: { flex: 1, minWidth: 0, padding: 18 },
   taskTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   taskCode: { flex: 1, minWidth: 0, color: C.textStrong, fontSize: 12.5, fontWeight: '800' },
   statusBadge: { borderRadius: R.pill, paddingHorizontal: 9, paddingVertical: 4 },
