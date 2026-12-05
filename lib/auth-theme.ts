@@ -1,33 +1,33 @@
 /**
- * Palet "Warm Village" untuk halaman autentikasi.
- * Krem hangat, hijau hutan, sage, dan aksen amber tanah liat.
+ * Palet "Terracotta Desa" untuk halaman autentikasi.
+ * Tanah liat hangat, krem, dan aksen amber keemasan.
  */
 export const AUTH_COLORS = {
   cream: '#FAF6EE',
-  creamDeep: '#F1E9DA',
-  creamSoft: '#FDFBF6',
-  forest: '#233D34',
-  forestDeep: '#182B25',
-  forestSoft: '#2F4E43',
-  sage: '#6E8B7B',
-  sageSoft: '#E3EAE3',
-  sageLine: '#CFDAD1',
-  amber: '#C28A4A',
+  creamDeep: '#F3E7DA',
+  creamSoft: '#FDFAF4',
+  forest: '#8C4A32',
+  forestDeep: '#5E2F22',
+  forestSoft: '#A65E3F',
+  sage: '#E8D4C2',
+  sageSoft: '#F0DFD0',
+  sageLine: '#E0C9B6',
+  amber: '#F2C98F',
   amberSoft: '#F7EBDD',
   amberDeep: '#9A6A34',
   white: '#FFFFFF',
-  text: '#243831',
-  textBody: '#42574F',
-  textMuted: '#78877F',
-  border: '#E3DBCE',
-  borderStrong: '#D3C9B8',
-  input: '#FBF8F2',
-  danger: '#A33A3A',
-  dangerSoft: '#FBEceb',
+  text: '#2E2620',
+  textBody: '#4A3F37',
+  textMuted: '#6F6055',
+  border: '#E3D6C7',
+  borderStrong: '#D3C2B1',
+  input: '#FBF7F0',
+  danger: '#B42332',
+  dangerSoft: '#FBE9EB',
   success: '#2F6B52',
   successSoft: '#E8F2EC',
-  shadow: '#8C7A5E',
-  overlay: 'rgba(24, 43, 37, 0.32)',
+  shadow: '#8C7464',
+  overlay: 'rgba(58, 36, 28, 0.34)',
 } as const;
 
 export const AUTH_RADIUS = {

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { signIn } from '@/lib/auth';
 import { useAuth } from '@/contexts/AuthContext';
-import { AuthButton, AuthField, AuthNotice, AuthPasswordToggle, AuthShell, authStyles } from '@/components/AuthShell';
+import { AUTH_COMPACT_BREAKPOINT, AuthButton, AuthField, AuthNotice, AuthPasswordToggle, AuthShell, authStyles } from '@/components/AuthShell';
 
 type LoginFieldErrors = {
   email?: string;
@@ -13,6 +13,8 @@ type LoginFieldErrors = {
 export default function LoginScreen() {
   const router = useRouter();
   const { profile, profileError } = useAuth();
+  const { width } = useWindowDimensions();
+  const compact = width < AUTH_COMPACT_BREAKPOINT;
   const passwordRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -79,10 +81,11 @@ export default function LoginScreen() {
   return (
     <AuthShell mode="login">
       <Text style={authStyles.cardEyebrow}>MASUK AKUN</Text>
-      <Text style={authStyles.cardTitle}>Selamat datang kembali</Text>
-      <Text style={authStyles.cardSubtitle}>
-        Masuk untuk melanjutkan ke ruang layanan desa. Gunakan akun warga, admin desa,
-        atau petugas lapangan Anda.
+      <Text style={[authStyles.cardTitle, compact && authStyles.cardTitleCompact]}>Selamat datang kembali</Text>
+      <Text style={[authStyles.cardSubtitle, compact && authStyles.cardSubtitleCompact]}>
+        {compact
+          ? 'Masuk untuk melanjutkan ke ruang layanan desa.'
+          : 'Masuk untuk melanjutkan ke ruang layanan desa. Gunakan akun warga, admin desa, atau petugas lapangan Anda.'}
       </Text>
 
       {!!visibleError && <AuthNotice type="error" message={visibleError} />}
@@ -98,6 +101,7 @@ export default function LoginScreen() {
             if (fieldErrors.email) setFieldErrors((current) => ({ ...current, email: undefined }));
           }}
           error={fieldErrors.email}
+          containerStyle={compact ? authStyles.fieldCompact : undefined}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
@@ -116,6 +120,7 @@ export default function LoginScreen() {
             if (fieldErrors.password) setFieldErrors((current) => ({ ...current, password: undefined }));
           }}
           error={fieldErrors.password}
+          containerStyle={compact ? authStyles.fieldCompact : undefined}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           autoCorrect={false}
@@ -132,9 +137,9 @@ export default function LoginScreen() {
         />
       </View>
 
-      <AuthButton label="Masuk ke LaporDesa" loading={loading} onPress={() => void handleLogin()} />
+      <AuthButton label="Masuk ke LaporDesa" loading={loading} compact={compact} onPress={() => void handleLogin()} />
 
-      <View style={authStyles.switchRow}>
+      <View style={[authStyles.switchRow, compact && authStyles.switchRowCompact]}>
         <Text style={authStyles.switchText}>Belum punya akun warga?</Text>
         <TouchableOpacity
           accessibilityRole="link"
@@ -146,9 +151,11 @@ export default function LoginScreen() {
         </TouchableOpacity>
       </View>
 
-      <Text style={authStyles.helperText}>
-        Akun petugas dan admin dibuat oleh pengelola desa.
-      </Text>
+      {!compact && (
+        <Text style={authStyles.helperText}>
+          Akun petugas dan admin dibuat oleh pengelola desa.
+        </Text>
+      )}
     </AuthShell>
   );
 }

@@ -45,6 +45,9 @@ const FEATURES = [
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
+/** Lebar maksimum layar yang memakai tata letak login satu layar. */
+export const AUTH_COMPACT_BREAKPOINT = 700;
+
 type AuthFormScrollHandler = (target: number) => void;
 
 const AuthFormScrollContext = createContext<AuthFormScrollHandler | null>(null);
@@ -54,16 +57,35 @@ function useAuthFormScroll() {
   return useContext(AuthFormScrollContext) ?? ignoreAuthFormScroll;
 }
 
+function BrandLockup({ compact = false }: { compact?: boolean }) {
+  return (
+    <View style={[styles.brandLockup, compact && styles.brandLockupCompact]}>
+      <View style={[styles.brandMark, compact && styles.brandMarkCompact]}>
+        <Feather name="home" size={compact ? 16 : 20} color={C.creamSoft} />
+      </View>
+      <View style={styles.brandCopy}>
+        <Text style={[styles.brandName, compact && styles.brandNameCompact]}>LaporDesa</Text>
+        <Text style={[styles.brandCaption, compact && styles.brandCaptionCompact]}>SUARA WARGA, AKSI DESA</Text>
+      </View>
+    </View>
+  );
+}
+
 /**
- * Kerangka halaman autentikasi dengan nuansa "Warm Village".
- * Desktop: panel brand hutan + kartu formulir. Mobile: panel brand ringkas di atas.
+ * Kerangka halaman autentikasi dengan nuansa "Terracotta Desa".
+ * Desktop: panel brand tanah liat + kartu formulir. Mobile login: satu layar ringkas.
  */
 export function AuthShell({ mode, children }: AuthShellProps) {
   const { width } = useWindowDimensions();
   const desktop = width >= 980;
+  const compactLogin = mode === 'login' && width < AUTH_COMPACT_BREAKPOINT;
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
   const entrance = useRef(new Animated.Value(0)).current;
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const pendingInputRef = useRef<number | null>(null);
+  const canScrollRef = useRef(false);
   const headline = mode === 'login'
     ? 'Desa yang tanggap dimulai dari satu laporan.'
     : 'Bergabung membangun desa yang lebih baik.';
@@ -74,8 +96,10 @@ export function AuthShell({ mode, children }: AuthShellProps) {
   const scrollToInput = useCallback<AuthFormScrollHandler>((target) => {
     if (Platform.OS === 'web') return;
     pendingInputRef.current = target;
+    if (!canScrollRef.current) return;
     requestAnimationFrame(() => {
       scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(target, 24, true);
+      pendingInputRef.current = null;
     });
   }, []);
 
@@ -92,6 +116,15 @@ export function AuthShell({ mode, children }: AuthShellProps) {
   }, []);
 
   useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  useEffect(() => {
     Animated.timing(entrance, {
       toValue: 1,
       duration: 420,
@@ -99,6 +132,21 @@ export function AuthShell({ mode, children }: AuthShellProps) {
       useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }, [entrance]);
+
+  const canScroll = !compactLogin
+    || keyboardVisible
+    || (viewportHeight > 0 && contentHeight > viewportHeight + 1);
+  canScrollRef.current = canScroll;
+
+  useEffect(() => {
+    if (!canScroll || Platform.OS === 'web') return;
+    const target = pendingInputRef.current;
+    if (target == null) return;
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(target, 24, true);
+      pendingInputRef.current = null;
+    });
+  }, [canScroll]);
 
   const cardMotion = {
     opacity: entrance,
@@ -117,70 +165,82 @@ export function AuthShell({ mode, children }: AuthShellProps) {
       <AuthFormScrollContext.Provider value={scrollToInput}>
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' && compactLogin ? 'height' : undefined}
         >
-          <ScrollView
-            ref={scrollRef}
-            style={styles.flex}
-            contentContainerStyle={styles.scroll}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-            showsVerticalScrollIndicator={false}
-          >
-            <View style={[styles.shell, desktop && styles.shellDesktop]}>
-              <View style={[styles.brandPanel, desktop ? styles.brandPanelDesktop : styles.brandPanelMobile]}>
-                <View pointerEvents="none" style={styles.decorTop} />
-                <View pointerEvents="none" style={styles.decorBottom} />
+            <ScrollView
+              ref={scrollRef}
+              style={styles.flex}
+              contentContainerStyle={[styles.scroll, compactLogin && styles.scrollCompact]}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+              showsVerticalScrollIndicator={compactLogin && canScroll}
+              scrollEnabled={canScroll}
+              bounces={canScroll}
+              alwaysBounceVertical={canScroll}
+              onLayout={(event) => setViewportHeight(event.nativeEvent.layout.height)}
+              onContentSizeChange={(_width, height) => setContentHeight(height)}
+            >
+              <View style={[styles.shell, desktop && styles.shellDesktop, compactLogin && styles.shellCompact]}>
+                {compactLogin ? (
+                  !keyboardVisible && (
+                    <View style={styles.compactBrand}>
+                      <BrandLockup compact />
+                    </View>
+                  )
+                ) : (
+                  <View style={[styles.brandPanel, desktop ? styles.brandPanelDesktop : styles.brandPanelMobile]}>
+                    <View pointerEvents="none" style={styles.decorTop} />
+                    <View pointerEvents="none" style={styles.decorBottom} />
 
-                <View>
-                  <View style={styles.brandRow}>
-                    <Text style={styles.brandName}>LaporDesa</Text>
-                    <Text style={styles.brandCaption}>RUANG LAYANAN DESA</Text>
-                  </View>
+                    <View>
+                      <BrandLockup />
 
-                  <Text style={[styles.eyebrow, !desktop && styles.eyebrowMobile]}>
-                    {mode === 'login' ? 'SELAMAT DATANG KEMBALI' : 'MULAI DARI SINI'}
-                  </Text>
-                  <Text style={[styles.headline, !desktop && styles.headlineMobile]}>{headline}</Text>
-                  <Text style={[styles.description, !desktop && styles.descriptionMobile]}>{description}</Text>
-                </View>
+                      <Text style={[styles.eyebrow, !desktop && styles.eyebrowMobile]}>
+                        {mode === 'login' ? 'SELAMAT DATANG KEMBALI' : 'MULAI DARI SINI'}
+                      </Text>
+                      <Text style={[styles.headline, !desktop && styles.headlineMobile]}>{headline}</Text>
+                      <Text style={[styles.description, !desktop && styles.descriptionMobile]}>{description}</Text>
+                    </View>
 
-                {desktop && (
-                  <View style={styles.featureList}>
-                    {FEATURES.map((feature) => (
-                      <View key={feature.index} style={styles.featureRow}>
-                        <View style={styles.featureIndex}>
-                          <Text style={styles.featureIndexText}>{feature.index}</Text>
-                        </View>
-                        <View style={styles.featureText}>
-                          <Text style={styles.featureTitle}>{feature.title}</Text>
-                          <Text style={styles.featureBody}>{feature.body}</Text>
-                        </View>
+                    {desktop && (
+                      <View style={styles.featureList}>
+                        {FEATURES.map((feature) => (
+                          <View key={feature.index} style={styles.featureRow}>
+                            <View style={styles.featureIndex}>
+                              <Text style={styles.featureIndexText}>{feature.index}</Text>
+                            </View>
+                            <View style={styles.featureText}>
+                              <Text style={styles.featureTitle}>{feature.title}</Text>
+                              <Text style={styles.featureBody}>{feature.body}</Text>
+                            </View>
+                          </View>
+                        ))}
                       </View>
-                    ))}
+                    )}
+
+                    <View style={styles.roleRow}>
+                      {['Warga', 'Admin Desa', 'Petugas'].map((role) => (
+                        <View key={role} style={styles.rolePill}>
+                          <View style={styles.roleDot} />
+                          <Text style={styles.roleText}>{role}</Text>
+                        </View>
+                      ))}
+                    </View>
                   </View>
                 )}
 
-                <View style={styles.roleRow}>
-                  {['Warga', 'Admin Desa', 'Petugas'].map((role) => (
-                    <View key={role} style={styles.rolePill}>
-                      <View style={styles.roleDot} />
-                      <Text style={styles.roleText}>{role}</Text>
-                    </View>
-                  ))}
+                <View style={[styles.formSide, desktop && styles.formSideDesktop, compactLogin && styles.formSideCompact]}>
+                  <Animated.View
+                    style={[styles.card, desktop && styles.cardDesktop, compactLogin && styles.cardCompact, cardMotion]}
+                  >
+                    {children}
+                  </Animated.View>
+                  {!compactLogin && (
+                    <Text style={styles.pageFooter}>LaporDesa · Desa yang lebih tanggap dan transparan</Text>
+                  )}
                 </View>
               </View>
-
-              <View style={[styles.formSide, desktop && styles.formSideDesktop]}>
-                <Animated.View
-                  style={[styles.card, desktop && styles.cardDesktop, cardMotion]}
-                >
-                  {children}
-                </Animated.View>
-                <Text style={styles.pageFooter}>LaporDesa · Desa yang lebih tanggap dan transparan</Text>
-              </View>
-            </View>
-          </ScrollView>
+            </ScrollView>
         </KeyboardAvoidingView>
       </AuthFormScrollContext.Provider>
     </SafeAreaView>
@@ -196,7 +256,7 @@ type AuthFieldProps = TextInputProps & {
   inputRef?: React.Ref<React.ComponentRef<typeof TextInput>>;
 };
 
-/** Input dengan label kecil, fokus hijau, error per field, dan slot aksi (mis. lihat kata sandi). */
+/** Input dengan label kecil, fokus terracotta, error per field, dan slot aksi (mis. lihat kata sandi). */
 export function AuthField({ label, hint, error, rightSlot, containerStyle, style, inputRef, onFocus, onBlur, ...props }: AuthFieldProps) {
   const [focused, setFocused] = useState(false);
   const localInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -293,7 +353,7 @@ export function AuthPasswordToggle({
         hitSlop={4}
         onPress={handlePress}
       >
-        <Feather name={visible ? 'eye-off' : 'eye'} size={19} color={C.sage} />
+        <Feather name={visible ? 'eye-off' : 'eye'} size={19} color={C.forest} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -303,18 +363,20 @@ export function AuthButton({
   label,
   loading,
   disabled,
+  compact = false,
   onPress,
 }: {
   label: string;
   loading?: boolean;
   disabled?: boolean;
+  compact?: boolean;
   onPress: () => void;
 }) {
   return (
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[styles.button, (disabled || loading) && styles.buttonDisabled]}
+      style={[styles.button, compact && styles.buttonCompact, (disabled || loading) && styles.buttonDisabled]}
       onPress={onPress}
       disabled={disabled || loading}
       activeOpacity={0.9}
@@ -353,6 +415,11 @@ export const authStyles = StyleSheet.create({
     letterSpacing: -0.5,
     marginTop: 7,
   },
+  cardTitleCompact: {
+    fontSize: 24,
+    lineHeight: 30,
+    marginTop: 6,
+  },
   cardSubtitle: {
     color: C.textMuted,
     fontSize: 14,
@@ -360,6 +427,13 @@ export const authStyles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 20,
   },
+  cardSubtitleCompact: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    marginTop: 6,
+    marginBottom: 14,
+  },
+  fieldCompact: { marginTop: 10 },
   form: { gap: 2 },
   switchRow: {
     flexDirection: 'row',
@@ -369,6 +443,7 @@ export const authStyles = StyleSheet.create({
     gap: 5,
     marginTop: 22,
   },
+  switchRowCompact: { marginTop: 16 },
   switchText: { color: C.textMuted, fontSize: 13.5 },
   switchLink: { color: C.forest, fontSize: 13.5, fontWeight: '800' },
   helperText: { color: C.textMuted, fontSize: 12, lineHeight: 18, textAlign: 'center', marginTop: 14 },
@@ -384,6 +459,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   root: { flex: 1, backgroundColor: C.cream },
   scroll: { flexGrow: 1, paddingBottom: 32 },
+  scrollCompact: { paddingBottom: 8 },
   shell: {
     flex: 1,
     width: '100%',
@@ -398,6 +474,25 @@ const styles = StyleSheet.create({
     gap: 30,
     alignItems: 'stretch',
     minHeight: '100%',
+  },
+  shellCompact: {
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    justifyContent: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  compactBrand: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: R.pill,
+    backgroundColor: C.forest,
+    borderWidth: 1,
+    borderColor: C.forestDeep,
   },
 
   brandPanel: {
@@ -421,7 +516,7 @@ const styles = StyleSheet.create({
     borderRadius: 160,
     top: -150,
     right: -110,
-    backgroundColor: 'rgba(110, 139, 123, 0.18)',
+    backgroundColor: 'rgba(250, 246, 238, 0.1)',
   },
   decorBottom: {
     position: 'absolute',
@@ -430,12 +525,27 @@ const styles = StyleSheet.create({
     borderRadius: 120,
     bottom: -130,
     left: -80,
-    backgroundColor: 'rgba(194, 138, 74, 0.14)',
+    backgroundColor: 'rgba(224, 164, 94, 0.18)',
   },
 
-  brandRow: { alignItems: 'flex-start' },
+  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  brandLockupCompact: { gap: 9 },
+  brandMark: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: 'rgba(250, 246, 238, 0.18)',
+    backgroundColor: 'rgba(250, 246, 238, 0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandMarkCompact: { width: 34, height: 34, borderRadius: 11 },
+  brandCopy: { flexShrink: 1, minWidth: 0 },
   brandName: { color: C.creamSoft, fontSize: 24, lineHeight: 29, fontWeight: '900', letterSpacing: -0.5 },
+  brandNameCompact: { fontSize: 20, lineHeight: 24 },
   brandCaption: { color: C.sage, fontSize: 8.5, fontWeight: '800', letterSpacing: 1.6, marginTop: 3 },
+  brandCaptionCompact: { fontSize: 8, letterSpacing: 1.3, marginTop: 1 },
 
   eyebrow: {
     color: C.amber,
@@ -471,8 +581,8 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(227, 234, 227, 0.28)',
-    backgroundColor: 'rgba(250, 246, 238, 0.06)',
+    borderColor: 'rgba(250, 246, 238, 0.28)',
+    backgroundColor: 'rgba(250, 246, 238, 0.07)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -488,8 +598,8 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: R.pill,
     borderWidth: 1,
-    borderColor: 'rgba(227, 234, 227, 0.22)',
-    backgroundColor: 'rgba(250, 246, 238, 0.07)',
+    borderColor: 'rgba(250, 246, 238, 0.22)',
+    backgroundColor: 'rgba(250, 246, 238, 0.08)',
     paddingHorizontal: 11,
     paddingVertical: 6,
   },
@@ -498,6 +608,13 @@ const styles = StyleSheet.create({
 
   formSide: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 8 },
   formSideDesktop: { flex: 0.46, paddingHorizontal: 8 },
+  formSideCompact: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    width: '100%',
+    paddingVertical: 0,
+  },
   card: {
     width: '100%',
     maxWidth: 440,
@@ -509,6 +626,7 @@ const styles = StyleSheet.create({
     ...AUTH_CARD_SHADOW,
   },
   cardDesktop: { padding: 38 },
+  cardCompact: { padding: 20, borderRadius: 24 },
   pageFooter: { color: C.textMuted, fontSize: 10.5, letterSpacing: 0.1, marginTop: 18, textAlign: 'center' },
 
   field: { marginTop: 14 },
@@ -552,6 +670,7 @@ const styles = StyleSheet.create({
     marginTop: 24,
     paddingHorizontal: 20,
   },
+  buttonCompact: { minHeight: 48, marginTop: 18 },
   buttonDisabled: { opacity: 0.6 },
   buttonText: { color: C.creamSoft, fontSize: 15, fontWeight: '800', letterSpacing: 0.2 },
 
