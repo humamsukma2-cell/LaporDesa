@@ -127,7 +127,7 @@ export function PetugasShell({ section, label, header, children }: PetugasShellP
                 style={styles.signOutButton}
                 onPress={() => void handleSignOut()}
               >
-                <LogoutIcon color="#F1D5D5" />
+                <LogoutIcon color={C.danger} />
                 <Text style={styles.signOutText}>Keluar akun</Text>
               </TouchableOpacity>
             </View>
@@ -289,8 +289,8 @@ export function PetugasSectionTitle({
 }
 
 const STAT_TONES = {
-  primary: { color: C.primary, soft: C.primarySoft },
-  accent: { color: C.accentDeep, soft: C.accentSoft },
+  primary: { color: C.accentDeep, soft: C.accentSoft },
+  accent: { color: C.warning, soft: C.warningSoft },
   success: { color: C.success, soft: C.successSoft },
   neutral: { color: C.textMuted, soft: C.surfaceSoft },
 } as const;
@@ -343,21 +343,21 @@ const styles = StyleSheet.create({
 
   sidebar: {
     width: 248,
-    backgroundColor: C.sidebar,
+    backgroundColor: C.shellSidebar,
     paddingHorizontal: 20,
     paddingTop: 28,
     paddingBottom: 24,
   },
   sidebarTablet: { width: 220 },
-  brandName: { color: C.white, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
-  brandCaption: { color: C.navMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 4 },
-  sideCaption: { color: C.navMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
+  brandName: { color: C.brand, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
+  brandCaption: { color: C.shellNavMuted, fontSize: 10, fontWeight: '700', letterSpacing: 0.7, marginTop: 4 },
+  sideCaption: { color: C.shellNavMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
   sideNavActive: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderRadius: R.md,
-    backgroundColor: C.sidebarActive,
+    backgroundColor: C.shellSidebarActive,
     borderLeftWidth: 3,
     borderLeftColor: C.accent,
     paddingHorizontal: 14,
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   sideNavDotActive: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.accent },
-  sideNavTextActive: { color: C.white, fontSize: 14, fontWeight: '800' },
+  sideNavTextActive: { color: C.shellNavText, fontSize: 14, fontWeight: '800' },
   sidebarSpacer: { flex: 1 },
 
   profile: {
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderTopWidth: 1,
-    borderTopColor: C.sidebarLine,
+    borderTopColor: C.shellSidebarLine,
     paddingTop: 18,
     marginTop: 14,
   },
@@ -381,16 +381,16 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: 'rgba(224, 166, 83, 0.2)',
+    backgroundColor: C.accentSoft,
     borderWidth: 1,
-    borderColor: 'rgba(224, 166, 83, 0.4)',
+    borderColor: C.accentLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: C.accent, fontSize: 12.5, fontWeight: '900' },
+  avatarText: { color: C.accentDeep, fontSize: 12.5, fontWeight: '900' },
   profileCopy: { flex: 1, minWidth: 0 },
-  profileName: { color: C.navText, fontSize: 13.5, fontWeight: '800' },
-  profileRole: { color: C.navMuted, fontSize: 12, marginTop: 3 },
+  profileName: { color: C.shellNavText, fontSize: 13.5, fontWeight: '800' },
+  profileRole: { color: C.shellNavMuted, fontSize: 12, marginTop: 3 },
   signOutButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -400,10 +400,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderColor: C.dangerBorder,
+    backgroundColor: 'rgba(255,255,255,0.55)',
   },
-  signOutText: { color: '#F1D5D5', fontSize: 14, fontWeight: '600' },
+  signOutText: { color: C.danger, fontSize: 14, fontWeight: '600' },
 
   mainColumn: { flex: 1, minWidth: 0, backgroundColor: C.background },
   topbar: {
@@ -432,19 +432,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   mobileBrand: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  mobileBrandName: { color: C.primary, fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
+  mobileBrandName: { color: C.brand, fontSize: 19, fontWeight: '900', letterSpacing: -0.3 },
   mobileSection: { flexShrink: 1, color: C.textMuted, fontSize: 12, fontWeight: '600' },
   mobileAvatar: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: C.primarySoft,
+    backgroundColor: C.accentSoft,
     borderWidth: 1,
-    borderColor: C.primaryLine,
+    borderColor: C.accentLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  mobileAvatarText: { color: C.primaryDark, fontSize: 11, fontWeight: '900' },
+  mobileAvatarText: { color: C.accentDeep, fontSize: 11, fontWeight: '900' },
 
   body: { flex: 1, minHeight: 0 },
   bodyInner: {
@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
   pageHeaderCopy: { flexShrink: 1, minWidth: 0 },
   pageHeaderAccessory: { flexShrink: 0 },
   pageHeaderAccessoryMobile: { alignSelf: 'flex-start', marginTop: 12 },
-  pageEyebrow: { color: C.primary, fontSize: 12, letterSpacing: 1.1, fontWeight: '800' },
+  pageEyebrow: { color: C.brand, fontSize: 12, letterSpacing: 1.1, fontWeight: '800' },
   pageTitle: { color: C.textStrong, fontSize: 25, lineHeight: 31, fontWeight: '800', marginTop: 6, letterSpacing: -0.4 },
   pageTitleDesktop: { fontSize: 30, lineHeight: 38 },
   pageSubtitle: { color: C.textStrong, fontSize: 15, fontWeight: '600', marginTop: 6 },
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitleCopy: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  sectionTitleAccent: { width: 3, height: 22, borderRadius: 2, backgroundColor: C.primary },
+  sectionTitleAccent: { width: 3, height: 22, borderRadius: 2, backgroundColor: C.accent },
   sectionTitle: { color: C.textStrong, fontSize: 16, fontWeight: '900', letterSpacing: -0.2 },
   sectionHint: { color: C.textMuted, fontSize: 12, marginTop: 3 },
 
@@ -571,13 +571,13 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: C.primarySoft,
+    backgroundColor: C.accentSoft,
     borderWidth: 1,
-    borderColor: C.primaryLine,
+    borderColor: C.accentLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  accountAvatarText: { color: C.primaryDark, fontSize: 17, fontWeight: '900' },
+  accountAvatarText: { color: C.accentDeep, fontSize: 17, fontWeight: '900' },
   accountCopy: { flex: 1, minWidth: 0 },
   accountName: { color: C.textStrong, fontSize: 17, fontWeight: '800' },
   accountRole: { color: C.textMuted, fontSize: 12, marginTop: 3 },
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginTop: 20,
     borderWidth: 1,
-    borderColor: 'rgba(178,58,58,0.32)',
+    borderColor: C.dangerBorder,
     backgroundColor: 'transparent',
   },
   accountSignOutText: { color: C.danger, fontSize: 14, fontWeight: '600' },

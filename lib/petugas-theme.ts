@@ -1,54 +1,76 @@
 /**
- * Palet "Ruang Petugas": biru malam yang tenang dengan aksen amber.
+ * Palet "Ruang Petugas": basis krem hangat dengan CTA terracotta
+ * dan aksen peran teal yang dipakai secara terbatas.
  * Dipakai oleh PetugasShell dan seluruh layar petugas agar konsisten.
  */
 export const PETUGAS_COLORS = {
-  background: '#FFFFFF',
+  background: '#FAF6EE',
   surface: '#FFFFFF',
-  surfaceMuted: '#F6FAFC',
-  surfaceSoft: '#EAF3F7',
-  border: '#D8E6ED',
-  borderSoft: '#E7F0F5',
+  surfaceMuted: '#FDFAF4',
+  surfaceSoft: '#F7F1E8',
+  border: '#E8DCCD',
+  borderSoft: '#F1E8DC',
 
-  sidebar: '#0A2A3A',
-  sidebarDeep: '#071F2C',
-  sidebarActive: '#134B62',
+  /** Sidebar desktop yang netral, bukan blok warna saturasi tinggi. */
+  shellSidebar: '#F7F1E8',
+  shellSidebarActive: '#FFFFFF',
+  shellNavText: '#2E2620',
+  shellNavMuted: '#6F6055',
+  shellSidebarLine: 'rgba(46, 38, 32, 0.14)',
+
+  /** Panel hero status pada halaman detail tetap gelap agar kontras terjaga. */
+  sidebar: '#1F3B42',
+  sidebarDeep: '#17313A',
+  sidebarActive: '#FFFFFF',
   sidebarLine: 'rgba(255, 255, 255, 0.08)',
   navText: '#DCEEF5',
-  navMuted: '#8FB7C7',
+  navMuted: '#A9C7CB',
+  heroAccent: '#A9D3D9',
+  heroDecor: 'rgba(140, 74, 50, 0.22)',
 
-  primary: '#146E8C',
-  primaryDark: '#0C4258',
-  primarySoft: '#E1F1F7',
-  primaryLine: '#BEDFE9',
+  /** Aksi utama memakai terracotta agar satu bahasa dengan aktor lain. */
+  brand: '#8C4A32',
+  brandDark: '#733B27',
+  brandSoft: '#F3E7DA',
+  brandLine: '#EAD7C5',
 
-  accent: '#E0A653',
-  accentDeep: '#A87524',
-  accentSoft: '#FBF0DF',
+  primary: '#8C4A32',
+  primaryDark: '#6E351F',
+  primarySoft: '#F3E7DA',
+  primaryLine: '#EAD7C5',
 
-  text: '#14313D',
-  textStrong: '#0E2732',
-  textBody: '#3B5661',
-  textMuted: '#5A737D',
+  /** Aksen peran petugas; dipakai kecil-kecil saja. */
+  accent: '#3C7F8C',
+  accentDeep: '#2F6D78',
+  accentSoft: '#E1F0F2',
+  accentLine: '#CDE5E8',
 
-  success: '#1F7A5A',
-  successSoft: '#E4F3EC',
-  warning: '#9A6314',
-  warningSoft: '#FBF0DC',
-  danger: '#B23A3A',
-  dangerSoft: '#FBECEC',
-  info: '#2A6F98',
-  infoSoft: '#E6F1F8',
+  text: '#2E2620',
+  textStrong: '#2E2620',
+  textBody: '#4A3F37',
+  textMuted: '#6F6055',
+
+  success: '#2F6B52',
+  successSoft: '#E8F2EC',
+  successBorder: '#CDE5D8',
+  warning: '#8A5A1A',
+  warningSoft: '#FBF1DF',
+  warningBorder: '#EADAB8',
+  danger: '#B42332',
+  dangerSoft: '#FBE9EB',
+  dangerBorder: '#F0CDD1',
+  info: '#2F6F96',
+  infoSoft: '#E1EFF8',
 
   white: '#FFFFFF',
-  overlay: 'rgba(7, 31, 44, 0.46)',
-  shadow: '#6E8B99',
+  overlay: 'rgba(58, 36, 28, 0.34)',
+  shadow: '#8C7464',
 
-  /** Navigasi bawah mobile: kapsul putih dengan pill aktif gelap. */
+  /** Navigasi bawah mobile: kapsul putih dengan pill aktif biru lembut. */
   navSurface: '#FFFFFF',
-  navActive: '#0B0F14',
-  navInactive: '#182A3A',
-  navBorder: '#D8E6ED',
+  navActive: '#CFE3F0',
+  navInactive: '#2E2620',
+  navBorder: '#E8DCCD',
 } as const;
 
 export const PETUGAS_RADIUS = {
@@ -62,7 +84,7 @@ export const PETUGAS_RADIUS = {
 export const PETUGAS_CARD_SHADOW = {
   shadowColor: PETUGAS_COLORS.shadow,
   shadowOffset: { width: 0, height: 8 },
-  shadowOpacity: 0.12,
+  shadowOpacity: 0.1,
   shadowRadius: 24,
   elevation: 5,
 } as const;
@@ -70,14 +92,14 @@ export const PETUGAS_CARD_SHADOW = {
 export const PETUGAS_SOFT_SHADOW = {
   shadowColor: PETUGAS_COLORS.shadow,
   shadowOffset: { width: 0, height: 5 },
-  shadowOpacity: 0.09,
+  shadowOpacity: 0.08,
   shadowRadius: 16,
   elevation: 3,
 } as const;
 
 /** Shadow lembut untuk floating bottom navigation. */
 export const PETUGAS_BOTTOM_NAV_SHADOW = {
-  shadowColor: '#173A50',
+  shadowColor: '#5E3D2E',
   shadowOffset: { width: 0, height: 8 },
   shadowOpacity: 0.12,
   shadowRadius: 16,
