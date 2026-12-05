@@ -79,9 +79,7 @@ LaporDesa/
 ├── components/            # Reusable components
 ├── lib/                   # Utilities & services
 ├── types/                 # TypeScript types
-├── hooks/                 # Custom React hooks
-├── supabase/              # Database migrations & seeds
-└── AGENT.md              # Dokumentasi lengkap proyek
+└── supabase/              # Database migrations & seeds
 ```
 
 ## 📋 Fitur Utama
@@ -187,5 +185,3 @@ Proyek ini dibuat untuk keperluan edukasi.
 **Dibuat dengan**: React Native + Expo + Supabase
 **Tahun**: 2026
 **Mata Kuliah**: Pemrograman Berbasis Platform
-
-Untuk dokumentasi lengkap, lihat [AGENT.md](./AGENT.md)
