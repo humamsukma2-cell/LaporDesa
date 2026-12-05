@@ -19,6 +19,7 @@ import { supabase } from '@/lib/supabase';
 import { categoryName, describeError, formatDateTime, priorityMeta, statusMeta } from '@/lib/laporan-ui';
 import { fetchPublishedRab, type RabWithVersion } from '@/lib/rab';
 import { RabPanel } from '@/components/RabPanel';
+import { PhotoLightbox, PhotoZoomBadge } from '@/components/PhotoLightbox';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import {
   PetugasPageFooter,
@@ -69,6 +70,7 @@ export default function DetailTugasPetugasScreen() {
   const [task, setTask] = useState<TaskDetail | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [photos, setPhotos] = useState<PhotoPreview[]>([]);
+  const [activePhoto, setActivePhoto] = useState<PhotoPreview | null>(null);
   const [priority, setPriority] = useState<PriorityInfo | null>(null);
   const [rab, setRab] = useState<RabWithVersion | null>(null);
   const [loading, setLoading] = useState(true);
@@ -548,7 +550,7 @@ export default function DetailTugasPetugasScreen() {
             ) : (
               <View style={styles.photoGrid}>
                 {initialPhotos.map((photo) => (
-                  <PhotoTile key={photo.id} photo={photo} desktop={desktop} />
+                  <PhotoTile key={photo.id} photo={photo} desktop={desktop} onOpen={setActivePhoto} />
                 ))}
               </View>
             )}
@@ -564,7 +566,7 @@ export default function DetailTugasPetugasScreen() {
             ) : (
               <View style={styles.photoGrid}>
                 {resultPhotos.map((photo) => (
-                  <PhotoTile key={photo.id} photo={photo} desktop={desktop} />
+                  <PhotoTile key={photo.id} photo={photo} desktop={desktop} onOpen={setActivePhoto} />
                 ))}
               </View>
             )}
@@ -643,16 +645,31 @@ export default function DetailTugasPetugasScreen() {
           </View>
         </View>
       </ScrollView>
+      <PhotoLightbox
+        visible={!!activePhoto}
+        uri={activePhoto?.url}
+        caption={activePhoto?.jenis === 'dokumentasi_awal' ? 'Foto dokumentasi awal' : 'Foto hasil penanganan'}
+        onClose={() => setActivePhoto(null)}
+      />
     </PetugasShell>
   );
 }
 
-function PhotoTile({ photo, desktop }: { photo: PhotoPreview; desktop: boolean }) {
+function PhotoTile({ photo, desktop, onOpen }: { photo: PhotoPreview; desktop: boolean; onOpen: (photo: PhotoPreview) => void }) {
   const caption = photo.jenis === 'dokumentasi_awal' ? 'Dokumentasi awal' : 'Hasil penanganan';
   return (
     <View style={[styles.photoCard, desktop && styles.photoCardDesktop]}>
       {photo.url ? (
-        <Image source={{ uri: photo.url }} style={styles.photo} resizeMode="cover" />
+        <TouchableOpacity
+          style={styles.photoButton}
+          activeOpacity={0.88}
+          onPress={() => onOpen(photo)}
+          accessibilityRole="button"
+          accessibilityLabel={`Perbesar ${caption.toLowerCase()}`}
+        >
+          <Image source={{ uri: photo.url }} style={styles.photo} resizeMode="cover" />
+          <PhotoZoomBadge />
+        </TouchableOpacity>
       ) : (
         <View style={styles.photoPlaceholder}>
           <Text style={styles.photoPlaceholderText}>Foto tidak tersedia</Text>
@@ -869,6 +886,7 @@ const styles = StyleSheet.create({
     ...PETUGAS_SOFT_SHADOW,
   },
   photoCardDesktop: { flexBasis: '31%' },
+  photoButton: { position: 'relative' },
   photo: { width: '100%', aspectRatio: 1.25 },
   photoPlaceholder: {
     width: '100%',

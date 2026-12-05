@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { priorityMeta } from '@/lib/laporan-ui';
 import { fetchPublishedRab, type RabWithVersion } from '@/lib/rab';
 import { RabPanel } from '@/components/RabPanel';
+import { PhotoLightbox, PhotoZoomBadge } from '@/components/PhotoLightbox';
 import type { StatusLaporanType, TingkatType } from '@/types';
 import { CITIZEN_CARD_SHADOW, CITIZEN_COLORS as C, CITIZEN_RADIUS } from '@/lib/masyarakat-theme';
 import { useMasyarakatShell } from '@/components/MasyarakatShell';
@@ -77,6 +78,7 @@ export default function DetailLaporanScreen() {
   const [report, setReport] = useState<ReportDetail | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [photos, setPhotos] = useState<PhotoPreview[]>([]);
+  const [activePhoto, setActivePhoto] = useState<PhotoPreview | null>(null);
   const [priority, setPriority] = useState<PriorityPreview | null>(null);
   const [rab, setRab] = useState<RabWithVersion | null>(null);
   const [infoRequests, setInfoRequests] = useState<InfoRequest[]>([]);
@@ -224,6 +226,7 @@ export default function DetailLaporanScreen() {
   const statusTone = STATUS_TONE[report.status];
 
   return (
+    <>
     <ScrollView
       style={styles.container}
       contentContainerStyle={[styles.content, { paddingHorizontal: desktop ? 40 : 16 }]}
@@ -254,10 +257,23 @@ export default function DetailLaporanScreen() {
           <Text style={[styles.sectionTitle, styles.sectionTitleFirst]}>Foto & deskripsi laporan</Text>
           {photos.length === 0 ? <Text style={styles.muted}>Belum ada foto yang tercatat.</Text> : (
             <View style={styles.photoGrid}>{photos.map((photo) => (
-              <View key={photo.id} style={styles.photoCard}>
-                {photo.url ? <Image source={{ uri: photo.url }} style={styles.photo} resizeMode="cover" /> : <View style={[styles.photo, styles.photoUnavailable]}><Text style={styles.muted}>Foto tidak dapat dimuat</Text></View>}
+              <TouchableOpacity
+                key={photo.id}
+                style={styles.photoCard}
+                activeOpacity={photo.url ? 0.88 : 1}
+                onPress={() => { if (photo.url) setActivePhoto(photo); }}
+                disabled={!photo.url}
+                accessibilityRole={photo.url ? 'button' : undefined}
+                accessibilityLabel={photo.url ? `Perbesar ${photo.jenis === 'hasil_penanganan' ? 'foto hasil' : 'foto awal'}` : undefined}
+              >
+                {photo.url ? (
+                  <>
+                    <Image source={{ uri: photo.url }} style={styles.photo} resizeMode="cover" />
+                    <PhotoZoomBadge />
+                  </>
+                ) : <View style={[styles.photo, styles.photoUnavailable]}><Text style={styles.muted}>Foto tidak dapat dimuat</Text></View>}
                 <Text style={styles.photoCaption}>{photo.jenis === 'hasil_penanganan' ? 'Foto hasil' : 'Foto awal'}</Text>
-              </View>
+              </TouchableOpacity>
             ))}</View>
           )}
           <Text style={styles.sectionTitle}>Deskripsi laporan</Text>
@@ -318,6 +334,13 @@ export default function DetailLaporanScreen() {
         </>
       )}
     </ScrollView>
+    <PhotoLightbox
+      visible={!!activePhoto}
+      uri={activePhoto?.url}
+      caption={activePhoto?.jenis === 'hasil_penanganan' ? 'Foto hasil penanganan' : 'Foto dokumentasi awal'}
+      onClose={() => setActivePhoto(null)}
+    />
+    </>
   );
 }
 
@@ -432,7 +455,7 @@ const styles = StyleSheet.create({
   successBox: { backgroundColor: C.successSoft, padding: 12, borderRadius: CITIZEN_RADIUS.inner, marginBottom: 10 },
   successText: { color: C.success, lineHeight: 20 },
   photoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  photoCard: { flexGrow: 1, flexBasis: 140, maxWidth: '100%', padding: 0 },
+  photoCard: { flexGrow: 1, flexBasis: 140, maxWidth: '100%', padding: 0, position: 'relative' },
   photo: { width: '100%', aspectRatio: 1, borderRadius: CITIZEN_RADIUS.inner },
   photoUnavailable: { alignItems: 'center', justifyContent: 'center', padding: 8, backgroundColor: C.surfaceSubtle },
   photoCaption: { color: C.muted, fontSize: 12, marginTop: 6 },
