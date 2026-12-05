@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C, ADMIN_CARD_SHADOW } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_RADIUS as R, ADMIN_CARD_SHADOW } from '@/lib/theme';
 import { STATUS_META, STATUS_ORDER, describeError } from '@/lib/laporan-ui';
 import type { StatusLaporanType, TingkatType } from '@/types';
 
@@ -105,7 +105,7 @@ export default function DashboardAdminScreen() {
         <>
           <View style={styles.metricGrid}>
             <View style={styles.metricCard}>
-              <View style={styles.metricTop}><Text style={styles.totalLabel}>Total Laporan Masuk</Text><View style={styles.metricIcon}><Feather name="file-text" size={18} color="#16705D" /></View></View>
+              <View style={styles.metricTop}><Text style={styles.totalLabel}>Total Laporan Masuk</Text><View style={styles.metricIcon}><Feather name="file-text" size={18} color={C.accentDeep} /></View></View>
               <Text style={styles.totalValue}>{total}</Text><Text style={styles.metricHint}>Seluruh laporan warga</Text>
             </View>
             <View style={[styles.metricCard, styles.attentionMetric]}>
@@ -171,27 +171,27 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingBottom: 8, backgroundColor: C.background },
   loadingBox: { alignItems: 'center', padding: 32 },
   muted: { color: C.textMuted, marginTop: 10, textAlign: 'center', fontSize: 12 },
-  errorBox: { backgroundColor: C.dangerSoft, marginHorizontal: 20, marginTop: 16, padding: 12, borderRadius: 9, borderWidth: 1, borderColor: C.dangerBorder },
+  errorBox: { backgroundColor: C.dangerSoft, marginHorizontal: 20, marginTop: 16, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.dangerBorder },
   errorText: { color: C.danger, lineHeight: 20 },
   retryText: { color: C.primary, fontWeight: '700', marginTop: 8 },
   metricGrid: { paddingHorizontal: 20, paddingTop: 22, flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
-  metricCard: { flexGrow: 1, flexBasis: 250, minHeight: 158, backgroundColor: C.surface, padding: 19, borderRadius: 12, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
-  attentionMetric: { borderColor: '#E9DFCD' }, completedMetric: { borderColor: C.primarySoftBorder },
+  metricCard: { flexGrow: 1, flexBasis: 250, minHeight: 158, backgroundColor: C.surface, padding: 20, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
+  attentionMetric: { borderColor: C.warningBorder }, completedMetric: { borderColor: C.successBorder },
   metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, totalLabel: { color: C.textSubtle, fontSize: 13, fontWeight: '500' },
-  metricIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.primarySoft, justifyContent: 'center', alignItems: 'center' },
+  metricIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.accentSoft, justifyContent: 'center', alignItems: 'center' },
   warningIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.warningSoft, justifyContent: 'center', alignItems: 'center' },
   successIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: C.successSoft, justifyContent: 'center', alignItems: 'center' },
   totalValue: { color: C.text, fontSize: 36, fontWeight: '800', marginTop: 1 }, attentionValue: { color: C.text, fontSize: 36, fontWeight: '800', marginTop: 1 }, metricHint: { color: C.textMuted, fontSize: 12, marginTop: 'auto', paddingTop: 12 },
-  panel: { backgroundColor: C.surface, marginHorizontal: 20, marginTop: 18, padding: 20, borderRadius: 12, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
+  panel: { backgroundColor: C.surface, marginHorizontal: 20, marginTop: 18, padding: 20, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   panelTitle: { color: C.text, fontSize: 17, fontWeight: '800' }, panelHint: { color: C.textMuted, fontSize: 12, marginTop: 5, marginBottom: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 }, gridDesktop: { gap: 12 }, gridTablet: { gap: 10 },
-  countCard: { flexGrow: 1, flexBasis: 180, minHeight: 98, padding: 14, borderRadius: 10, backgroundColor: C.surface, borderWidth: 1, borderColor: C.borderSoft, borderLeftWidth: 3 },
+  countCard: { flexGrow: 1, flexBasis: 180, minHeight: 98, padding: 14, borderRadius: R.md, backgroundColor: C.surface, borderWidth: 1, borderColor: C.borderSoft, borderLeftWidth: 3 },
   statusLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 7 }, statusDot: { width: 7, height: 7, borderRadius: 4 },
   countValue: { color: C.text, fontSize: 26, fontWeight: '800' }, countLabel: { color: C.textBody, fontSize: 12, fontWeight: '600' }, statusCountRow: { flexDirection: 'row', alignItems: 'baseline', gap: 9, marginTop: 13 }, statusUnit: { color: C.textMuted, fontSize: 11 },
   priorityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   priorityCard: { flexGrow: 1, flexBasis: 190, backgroundColor: C.surface, paddingVertical: 8, minWidth: 0 }, priorityTop: { flexDirection: 'row', alignItems: 'center', gap: 8 }, priorityDot: { width: 7, height: 7, borderRadius: 4 },
-  priorityValue: { color: C.text, fontSize: 26, fontWeight: '800' }, priorityLabel: { color: '#243B39', fontSize: 13, fontWeight: '500' }, priorityMetric: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 8 }, priorityUnit: { color: C.textMuted, fontSize: 11 }, priorityPercent: { color: C.textSubtle, fontSize: 11.5, marginLeft: 'auto' },
-  progressTrack: { height: 6, borderRadius: 4, backgroundColor: '#EDF2EF', marginTop: 10, overflow: 'hidden' }, progressFill: { height: 6, borderRadius: 4, minWidth: 4 },
-  primaryButton: { backgroundColor: C.primary, marginHorizontal: 20, marginTop: 18, padding: 15, borderRadius: 10, alignItems: 'center', minHeight: 50, justifyContent: 'center' },
+  priorityValue: { color: C.text, fontSize: 26, fontWeight: '800' }, priorityLabel: { color: C.textBody, fontSize: 13, fontWeight: '500' }, priorityMetric: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 8 }, priorityUnit: { color: C.textMuted, fontSize: 11 }, priorityPercent: { color: C.textSubtle, fontSize: 11.5, marginLeft: 'auto' },
+  progressTrack: { height: 6, borderRadius: 4, backgroundColor: C.surfaceSoft, marginTop: 10, overflow: 'hidden' }, progressFill: { height: 6, borderRadius: 4, minWidth: 4 },
+  primaryButton: { backgroundColor: C.primary, marginHorizontal: 20, marginTop: 18, padding: 15, borderRadius: R.md, alignItems: 'center', minHeight: 50, justifyContent: 'center' },
   primaryButtonText: { color: C.onPrimary, fontWeight: '700', fontSize: 14 },
 });

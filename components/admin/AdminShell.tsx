@@ -90,7 +90,7 @@ export function AdminShell({ section, label, header, children }: AdminShellProps
               style={styles.signOutButton}
               onPress={() => void handleSignOut()}
             >
-              <LogoutIcon color="#F1D5D5" />
+              <LogoutIcon color={C.danger} />
               <Text style={styles.signOutText}>Keluar akun</Text>
             </TouchableOpacity>
           </View>
@@ -136,7 +136,7 @@ export function AdminShell({ section, label, header, children }: AdminShellProps
                 <Text style={styles.drawerCaption}>ADMINISTRASI DESA</Text>
               </View>
               <TouchableOpacity accessibilityLabel="Tutup menu" style={styles.drawerClose} onPress={() => setMenuOpen(false)}>
-                <Feather name="x" size={24} color="#E6F2EE" />
+                <Feather name="x" size={24} color={C.textBody} />
               </TouchableOpacity>
             </View>
 
@@ -159,7 +159,7 @@ export function AdminShell({ section, label, header, children }: AdminShellProps
               style={styles.signOutButton}
               onPress={() => void handleSignOut()}
             >
-              <LogoutIcon color="#F1D5D5" />
+              <LogoutIcon color={C.danger} />
               <Text style={styles.signOutText}>Keluar akun</Text>
             </TouchableOpacity>
           </SafeAreaView>
@@ -190,24 +190,29 @@ export function AdminPageHeader({
   subtitle,
   note,
   accessory,
+  maxWidth,
 }: {
   eyebrow?: string;
   title: string;
   subtitle?: string;
   note?: string;
   accessory?: React.ReactNode;
+  /** Samakan lebar header dengan konten halaman yang dibatasi. */
+  maxWidth?: number;
 }) {
   const { width } = useWindowDimensions();
   const desktop = width >= 1024;
   return (
     <View style={[styles.pageHeader, desktop && styles.pageHeaderDesktop]}>
-      <View style={styles.pageHeaderText}>
-        {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
-        <Text style={[styles.pageTitle, desktop && styles.pageTitleDesktop]}>{title}</Text>
-        {!!subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
-        {!!note && <Text style={styles.pageNote}>{note}</Text>}
+      <View style={[styles.pageHeaderInner, desktop && styles.pageHeaderInnerDesktop, maxWidth ? { maxWidth, alignSelf: 'center' } : null]}>
+        <View style={styles.pageHeaderText}>
+          {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
+          <Text style={[styles.pageTitle, desktop && styles.pageTitleDesktop]}>{title}</Text>
+          {!!subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
+          {!!note && <Text style={styles.pageNote}>{note}</Text>}
+        </View>
+        {!!accessory && <View style={styles.pageHeaderAccessory}>{accessory}</View>}
       </View>
-      {!!accessory && <View style={styles.pageHeaderAccessory}>{accessory}</View>}
     </View>
   );
 }
@@ -241,62 +246,64 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: C.background },
   pageShell: { flex: 1, width: '100%', maxWidth: 1600, alignSelf: 'center', flexDirection: 'row', backgroundColor: C.background },
 
-  sidebar: { width: 248, backgroundColor: C.primaryDark, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
-  brandName: { color: C.onPrimary, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
-  sideCaption: { color: C.navMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
+  sidebar: { width: 248, backgroundColor: C.shellSidebar, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24, borderRightWidth: 1, borderRightColor: C.shellSidebarLine },
+  brandName: { color: C.brand, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
+  sideCaption: { color: C.shellNavMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.7, marginTop: 38, marginBottom: 12 },
   sideNav: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: R.md, paddingHorizontal: 14, minHeight: 48, justifyContent: 'flex-start', marginTop: 6 },
-  sideNavActive: { backgroundColor: C.primaryActive, borderLeftWidth: 3, borderLeftColor: '#A8D8C2' },
-  sideNavDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(224, 239, 235, 0.45)' },
-  sideNavDotActive: { backgroundColor: '#FFFFFF' },
-  sideNavText: { color: C.navText, fontWeight: '500', fontSize: 14 },
-  sideNavTextActive: { color: C.onPrimary, fontWeight: '700' },
+  sideNavActive: { backgroundColor: C.shellSidebarActive, borderLeftWidth: 3, borderLeftColor: C.accent },
+  sideNavDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.shellSidebarLine },
+  sideNavDotActive: { backgroundColor: C.accent },
+  sideNavText: { color: C.shellNavText, fontWeight: '500', fontSize: 14 },
+  sideNavTextActive: { color: C.shellNavText, fontWeight: '700' },
   sidebarSpacer: { flex: 1 },
 
-  adminProfile: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.2)', paddingTop: 18, marginTop: 14 },
+  adminProfile: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: C.shellSidebarLine, paddingTop: 18, marginTop: 14 },
   adminIdentity: { flex: 1, minWidth: 0 },
-  adminInitial: { width: 40, height: 40, borderRadius: 11, overflow: 'hidden', textAlign: 'center', textAlignVertical: 'center', paddingTop: 10, color: C.onPrimary, backgroundColor: '#1C7164', fontWeight: '800' },
-  adminName: { color: C.onPrimary, fontWeight: '700', fontSize: 13 },
-  adminRole: { color: '#C5DCD6', fontSize: 12, marginTop: 3 },
-  signOutButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: R.md, paddingHorizontal: 14, minHeight: 46, marginTop: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)', backgroundColor: 'rgba(255,255,255,0.06)' },
-  signOutText: { color: '#F1D5D5', fontWeight: '600', fontSize: 14 },
+  adminInitial: { width: 40, height: 40, borderRadius: 11, overflow: 'hidden', textAlign: 'center', textAlignVertical: 'center', paddingTop: 10, color: C.accentDeep, backgroundColor: C.accentSoft, borderWidth: 1, borderColor: C.accentLine, fontWeight: '800' },
+  adminName: { color: C.shellNavText, fontWeight: '700', fontSize: 13 },
+  adminRole: { color: C.shellNavMuted, fontSize: 12, marginTop: 3 },
+  signOutButton: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: R.md, paddingHorizontal: 14, minHeight: 46, marginTop: 10, borderWidth: 1, borderColor: C.dangerBorder, backgroundColor: C.dangerSoft },
+  signOutText: { color: C.danger, fontWeight: '600', fontSize: 14 },
 
   mainColumn: { flex: 1, minWidth: 0, backgroundColor: C.background },
-  topbar: { height: 64, paddingHorizontal: 40, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: '#E2E8E4', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
-  topbarText: { color: '#61756F', fontSize: 12 },
+  topbar: { height: 64, paddingHorizontal: 20, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  topbarText: { color: C.textMuted, fontSize: 12 },
   topbarBreadcrumb: { color: C.textMuted, fontSize: 12 },
-  mobileBar: { minHeight: 76, paddingHorizontal: 20, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', gap: 14 },
-  menuButton: { width: 44, height: 44, borderRadius: 11, backgroundColor: '#F1F7F5', alignItems: 'center', justifyContent: 'center' },
-  menuGlyph: { color: C.primaryDark, fontSize: 20, fontWeight: '700' },
+  mobileBar: { minHeight: 76, paddingHorizontal: 20, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  menuButton: { width: 44, height: 44, borderRadius: 11, backgroundColor: C.brandSoft, alignItems: 'center', justifyContent: 'center' },
+  menuGlyph: { color: C.brand, fontSize: 20, fontWeight: '700' },
   mobileBrand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  mobileBrandName: { color: C.textStrong, fontWeight: '700', fontSize: 16 },
+  mobileBrandName: { color: C.brand, fontWeight: '700', fontSize: 16 },
   mobileSection: { marginLeft: 'auto', color: C.textMuted, fontSize: 12, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
   body: { flex: 1, minHeight: 0 },
 
-  pageHeader: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: '#E2E8E4', paddingHorizontal: 20, paddingTop: 26, paddingBottom: 22 },
-  pageHeaderDesktop: { paddingHorizontal: 40, paddingTop: 30, paddingBottom: 26, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24 },
+  pageHeader: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border, paddingHorizontal: 20, paddingTop: 26, paddingBottom: 22 },
+  pageHeaderDesktop: { paddingTop: 30, paddingBottom: 26 },
+  pageHeaderInner: { width: '100%', gap: 12 },
+  pageHeaderInnerDesktop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24 },
   pageHeaderText: { flexShrink: 1 },
   pageHeaderAccessory: { flexShrink: 0 },
-  eyebrow: { color: '#166534', fontSize: 12, letterSpacing: 1.1, fontWeight: '800' },
+  eyebrow: { color: C.brand, fontSize: 12, letterSpacing: 1.1, fontWeight: '800' },
   pageTitle: { color: C.textStrong, fontSize: 27, fontWeight: '800', marginTop: 6 },
   pageTitleDesktop: { fontSize: 30 },
-  pageSubtitle: { color: C.textStrong, fontSize: 15, fontWeight: '600', marginTop: 6 },
+  pageSubtitle: { color: C.textBody, fontSize: 15, fontWeight: '600', marginTop: 6 },
   pageNote: { color: C.textMuted, fontSize: 14, marginTop: 5, lineHeight: 20 },
 
-  pageFooter: { marginTop: 24, marginHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#E0EAE5', flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  pageFooter: { marginTop: 24, marginHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.borderSoft, flexDirection: 'row', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   footerText: { color: C.textMuted, fontSize: 11 },
 
   panel: { backgroundColor: C.surface, padding: 20, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   sectionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 22, marginBottom: 12 },
   sectionTitleRowFirst: { marginTop: 0 },
-  sectionTitleBar: { width: 3, height: 17, borderRadius: 2, backgroundColor: C.primary },
+  sectionTitleBar: { width: 3, height: 17, borderRadius: 2, backgroundColor: C.accent },
   sectionTitleText: { color: C.text, fontSize: 16, fontWeight: '800' },
 
   drawerOverlay: { flex: 1, flexDirection: 'row', backgroundColor: C.overlay },
   drawerScrim: { flex: 1 },
-  mobileDrawer: { width: '78%', maxWidth: 320, backgroundColor: C.primaryDark, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
+  mobileDrawer: { width: '78%', maxWidth: 320, backgroundColor: C.shellSidebar, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24, borderRightWidth: 1, borderRightColor: C.shellSidebarLine },
   drawerBrandRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58 },
-  drawerBrandName: { color: C.onPrimary, fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
-  drawerCaption: { color: '#C5DCD6', fontSize: 10.5, letterSpacing: 0.7, marginTop: 3 },
+  drawerBrandName: { color: C.brand, fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
+  drawerCaption: { color: C.shellNavMuted, fontSize: 10.5, letterSpacing: 0.7, marginTop: 3 },
   drawerClose: { marginLeft: 'auto', width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   drawerSpacer: { flex: 1 },
 });

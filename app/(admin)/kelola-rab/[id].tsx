@@ -8,7 +8,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { AdminPageFooter, AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C, ADMIN_CARD_SHADOW } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_RADIUS as R, ADMIN_CARD_SHADOW } from '@/lib/theme';
 import { describeError, formatDateTime } from '@/lib/laporan-ui';
 import { fetchRabForAdmin, formatRupiah, RAB_BUCKET, type RabForAdmin } from '@/lib/rab';
 
@@ -356,6 +356,7 @@ export default function KelolaRabAdminScreen() {
             title={data ? 'Kelola RAB' : 'Buat RAB'}
             subtitle="Isi ringkasan RAB, lalu terbitkan agar dapat dilihat warga."
             note="Aplikasi membuat PDF resmi secara otomatis dari data yang Anda isi."
+            maxWidth={960}
             accessory={(
               <TouchableOpacity style={styles.backChip} accessibilityRole="button" accessibilityLabel="Kembali ke detail laporan" onPress={() => (router.canGoBack() ? router.back() : router.replace('/(admin)/daftar-laporan'))}>
                 <Feather name="chevron-left" size={14} color={C.textBody} />
@@ -524,36 +525,36 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: C.background },
   container: { flex: 1, backgroundColor: C.background },
   content: { padding: 20, paddingBottom: 40, backgroundColor: C.background },
-  contentDesktop: { paddingHorizontal: 28, paddingTop: 24, maxWidth: 1000, width: '100%', alignSelf: 'center' },
+  contentDesktop: { paddingHorizontal: 20, paddingTop: 24, maxWidth: 1000, width: '100%', alignSelf: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.background },
   loadingText: { color: C.textMuted, fontSize: 13, marginTop: 10 },
   title: { color: C.text, fontSize: 23, fontWeight: '800' },
   subtitle: { color: C.textMuted, fontSize: 13, lineHeight: 20, marginTop: 6, marginBottom: 14 },
-  card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: 12, padding: 18, marginTop: 20, ...ADMIN_CARD_SHADOW },
+  card: { backgroundColor: C.surface, borderWidth: 1, borderColor: C.border, borderRadius: R.lg, padding: 20, marginTop: 20, ...ADMIN_CARD_SHADOW },
   field: { marginBottom: 13 },
   fieldLabel: { color: C.textBody, fontWeight: '700', fontSize: 13, marginBottom: 6 },
-  input: { borderWidth: 1, borderColor: C.borderInput, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 11, minHeight: 44, color: C.text, backgroundColor: C.inputBg },
+  input: { borderWidth: 1, borderColor: C.borderInput, borderRadius: R.md, paddingHorizontal: 12, paddingVertical: 11, minHeight: 44, color: C.text, backgroundColor: C.inputBg },
   multiline: { minHeight: 76, textAlignVertical: 'top' },
-  primaryButton: { backgroundColor: C.primary, borderRadius: 9, padding: 14, minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 11 },
-  publishButton: { backgroundColor: C.primaryDark, borderRadius: 9, padding: 14, minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 10 },
+  primaryButton: { backgroundColor: C.primary, borderRadius: R.md, padding: 14, minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 11 },
+  publishButton: { backgroundColor: C.primaryDark, borderRadius: R.md, padding: 14, minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 10 },
   primaryText: { color: C.onPrimary, fontWeight: '800' },
   disabled: { opacity: 0.6 },
-  secondaryButton: { borderWidth: 1, borderColor: C.primary, borderRadius: 9, padding: 13, minHeight: 46, justifyContent: 'center', alignItems: 'center' },
+  secondaryButton: { borderWidth: 1, borderColor: C.primary, borderRadius: R.md, padding: 13, minHeight: 46, justifyContent: 'center', alignItems: 'center' },
   secondaryText: { color: C.primary, fontWeight: '700' },
-  errorBox: { backgroundColor: C.dangerSoft, borderRadius: 9, padding: 12, marginTop: 16, borderWidth: 1, borderColor: C.dangerBorder },
+  errorBox: { backgroundColor: C.dangerSoft, borderRadius: R.md, padding: 12, marginTop: 16, borderWidth: 1, borderColor: C.dangerBorder },
   error: { color: C.danger, lineHeight: 20 },
-  successBox: { backgroundColor: C.successSoft, borderRadius: 9, padding: 12, marginTop: 16, borderWidth: 1, borderColor: C.primarySoftBorder },
+  successBox: { backgroundColor: C.successSoft, borderRadius: R.md, padding: 12, marginTop: 16, borderWidth: 1, borderColor: C.successBorder },
   success: { color: C.successText, lineHeight: 20 },
   sectionTitle: { color: C.text, fontSize: 17, fontWeight: '800', marginBottom: 10 },
-  versionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: '#EFF4F1', paddingVertical: 12, gap: 8 },
+  versionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.borderSoft, paddingVertical: 12, gap: 8 },
   versionText: { flex: 1 },
-  openButton: { paddingHorizontal: 13, paddingVertical: 9, minHeight: 40, justifyContent: 'center', borderWidth: 1, borderColor: C.primary, borderRadius: 8 },
+  openButton: { paddingHorizontal: 13, paddingVertical: 9, minHeight: 40, justifyContent: 'center', borderWidth: 1, borderColor: C.primary, borderRadius: R.sm },
   openText: { color: C.primary, fontWeight: '700', fontSize: 12 },
   publishedBadge: { color: C.primary, fontWeight: '900', marginBottom: 10, letterSpacing: 0.4, fontSize: 11 },
   summary: { color: C.primaryDark, fontWeight: '800', fontSize: 16, marginTop: 8 },
   muted: { color: C.textMuted, fontSize: 12, lineHeight: 18, marginTop: 5 },
   backButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 13, marginTop: 12 },
   backText: { color: C.primary, fontWeight: '700' },
-  backChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', marginTop: 12 },
+  backChip: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: C.border, backgroundColor: C.surface, borderRadius: 999, paddingHorizontal: 16, minHeight: 40, justifyContent: 'center', marginTop: 4 },
   backChipText: { color: C.textBody, fontWeight: '700', fontSize: 12 },
 });

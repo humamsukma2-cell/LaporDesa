@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { STATUS_META, STATUS_ORDER, categoryName, describeError, formatDateTime, statusMeta } from '@/lib/laporan-ui';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
-import { ADMIN_COLORS as C, ADMIN_CARD_SHADOW } from '@/lib/theme';
+import { ADMIN_COLORS as C, ADMIN_RADIUS as R, ADMIN_CARD_SHADOW } from '@/lib/theme';
 import type { StatusLaporanType } from '@/types';
 
 type ReportItem = {
@@ -182,25 +182,25 @@ export default function DaftarLaporanAdminScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.background },
   listContainer: { flex: 1 },
-  filterBar: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: '#E2E8E4' },
+  filterBar: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border },
   filterRow: { paddingHorizontal: 20, paddingVertical: 12, gap: 8, alignItems: 'center' },
   filterChip: { borderWidth: 1, borderColor: C.border, borderRadius: 999, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', backgroundColor: C.surface },
   filterChipActive: { backgroundColor: C.primary, borderColor: C.primary },
   filterText: { color: C.textBody, fontSize: 12, fontWeight: '600' },
   filterTextActive: { color: C.onPrimary },
 
-  list: { padding: 20, gap: 12 },
-  listDesktop: { paddingHorizontal: 28, paddingVertical: 22, gap: 14 },
+  list: { padding: 20, gap: 14 },
+  listDesktop: { paddingHorizontal: 20, paddingVertical: 22, gap: 14 },
   columnRow: { gap: 14 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 28 },
   muted: { color: C.textMuted, fontSize: 13, textAlign: 'center', marginTop: 8, lineHeight: 20 },
   errorTitle: { color: C.textStrong, fontSize: 17, fontWeight: '800', marginBottom: 8 },
   errorText: { color: C.danger, textAlign: 'center', lineHeight: 21 },
   emptyTitle: { color: C.textStrong, fontSize: 18, fontWeight: '800' },
-  retryButton: { backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 9, marginTop: 16, minHeight: 44, justifyContent: 'center' },
+  retryButton: { backgroundColor: C.primary, paddingHorizontal: 18, paddingVertical: 12, borderRadius: R.md, marginTop: 16, minHeight: 44, justifyContent: 'center' },
   retryText: { color: C.onPrimary, fontWeight: '700' },
 
-  card: { backgroundColor: C.surface, borderRadius: 12, padding: 17, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
+  card: { backgroundColor: C.surface, borderRadius: R.lg, padding: 18, borderWidth: 1, borderColor: C.border, ...ADMIN_CARD_SHADOW },
   cardDesktop: { flex: 1 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   code: { color: C.text, fontSize: 15, fontWeight: '800', flexShrink: 1 },
@@ -215,10 +215,10 @@ const styles = StyleSheet.create({
   rabDraft: { backgroundColor: C.warningSoft },
   rabMissing: { backgroundColor: C.surfaceMuted },
   rabStatusText: { fontSize: 11.5, fontWeight: '700' },
-  rabPublishedText: { color: '#166534' },
+  rabPublishedText: { color: C.successText },
   rabDraftText: { color: C.warningText },
-  rabMissingText: { color: '#475569' },
-  cardBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#EFF4F1', gap: 8 },
+  rabMissingText: { color: C.textMuted },
+  cardBottom: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 12, borderTopWidth: 1, borderTopColor: C.borderSoft, gap: 8 },
   detailLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   detailLink: { color: C.primary, fontWeight: '700', fontSize: 12.5 },
 });
