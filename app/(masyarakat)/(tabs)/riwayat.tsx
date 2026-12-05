@@ -1,9 +1,10 @@
-import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { CITIZEN_CARD_SHADOW, CITIZEN_COLORS as C, CITIZEN_RADIUS } from '@/lib/masyarakat-theme';
+import { ALL_MONTHS, FILTER_CHIP_HOVER, buildMonthOptions, matchesMonth } from '@/lib/periode';
 import type { StatusLaporanType } from '@/types';
 import { useMasyarakatShell, MasyarakatPageHeader } from '@/components/MasyarakatShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
@@ -53,6 +54,8 @@ export default function RiwayatScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterKey>('all');
+  const [monthFilter, setMonthFilter] = useState(ALL_MONTHS);
+  const [hoveredFilter, setHoveredFilter] = useState('');
 
   const loadReports = useCallback(async (isRefresh = false) => {
     if (!session?.user.id) {
@@ -112,14 +115,22 @@ export default function RiwayatScreen() {
     void loadReports();
   }, [loadReports]));
 
-  const filteredReports = reports.filter((report) => matchesFilter(report.status, statusFilter));
+  const monthOptions = useMemo(
+    () => buildMonthOptions(reports.map((report) => report.created_at)),
+    [reports],
+  );
+  const monthReports = useMemo(
+    () => reports.filter((report) => matchesMonth(report.created_at, monthFilter)),
+    [monthFilter, reports],
+  );
+  const filteredReports = monthReports.filter((report) => matchesFilter(report.status, statusFilter));
   const pad = desktop ? 40 : 16;
   const filters: { key: FilterKey; label: string }[] = [
-    { key: 'all', label: `Semua ${reports.length}` },
-    { key: 'action', label: `Perlu tindakan ${reports.filter((item) => item.status === 'pending' || item.status === 'needs_information').length}` },
-    { key: 'progress', label: `Diproses ${reports.filter((item) => ['verified', 'assigned', 'in_progress'].includes(item.status)).length}` },
-    { key: 'resolved', label: `Selesai ${reports.filter((item) => item.status === 'resolved').length}` },
-    { key: 'rejected', label: `Ditolak ${reports.filter((item) => item.status === 'rejected').length}` },
+    { key: 'all', label: `Semua ${monthReports.length}` },
+    { key: 'action', label: `Perlu tindakan ${monthReports.filter((item) => item.status === 'pending' || item.status === 'needs_information').length}` },
+    { key: 'progress', label: `Diproses ${monthReports.filter((item) => ['verified', 'assigned', 'in_progress'].includes(item.status)).length}` },
+    { key: 'resolved', label: `Selesai ${monthReports.filter((item) => item.status === 'resolved').length}` },
+    { key: 'rejected', label: `Ditolak ${monthReports.filter((item) => item.status === 'rejected').length}` },
   ];
 
   const renderItem = ({ item }: { item: ReportItem }) => {
@@ -156,43 +167,118 @@ export default function RiwayatScreen() {
         title="Riwayat"
         subtitle="Semua laporan yang pernah Anda kirim."
         note="Pilih laporan untuk melihat detail penanganannya."
-      />
-      {wide ? (
-        <View style={[styles.filtersWrap, styles.filtersWrapWide, { paddingHorizontal: pad }]}>
-          {filters.map((filter) => (
-            <TouchableOpacity
-              key={filter.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: statusFilter === filter.key }}
-              style={[styles.filter, statusFilter === filter.key && styles.filterActive]}
-              onPress={() => setStatusFilter(filter.key)}
+        extraKey={`${monthOptions.length}|${wide ? 'wide' : 'narrow'}`}
+      >
+        <View style={[styles.filtersWrap, { paddingHorizontal: pad }]}>
+        <View style={styles.filterGroup}>
+          <Text style={styles.filterLabel}>Bulan</Text>
+          {wide ? (
+            <View style={styles.filtersWide}>
+              {monthOptions.map((option) => (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={option.accessibilityLabel}
+                  accessibilityState={{ selected: monthFilter === option.key }}
+                  style={({ pressed }) => [
+                    styles.filter,
+                    monthFilter !== option.key && hoveredFilter === `month:${option.key}` && FILTER_CHIP_HOVER,
+                    monthFilter === option.key && styles.filterActive,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                  onHoverIn={() => setHoveredFilter(`month:${option.key}`)}
+                  onHoverOut={() => setHoveredFilter('')}
+                  onPress={() => setMonthFilter(option.key)}
+                >
+                  <Text style={[styles.filterText, monthFilter === option.key && styles.filterTextActive]}>{option.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filtersScroll}
+              contentContainerStyle={styles.filters}
             >
-              <Text style={[styles.filterText, statusFilter === filter.key && styles.filterTextActive]}>{filter.label}</Text>
-            </TouchableOpacity>
-          ))}
+              {monthOptions.map((option) => (
+                <Pressable
+                  key={option.key}
+                  accessibilityRole="button"
+                  accessibilityLabel={option.accessibilityLabel}
+                  accessibilityState={{ selected: monthFilter === option.key }}
+                  style={({ pressed }) => [
+                    styles.filter,
+                    monthFilter !== option.key && hoveredFilter === `month:${option.key}` && FILTER_CHIP_HOVER,
+                    monthFilter === option.key && styles.filterActive,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                  onHoverIn={() => setHoveredFilter(`month:${option.key}`)}
+                  onHoverOut={() => setHoveredFilter('')}
+                  onPress={() => setMonthFilter(option.key)}
+                >
+                  <Text style={[styles.filterText, monthFilter === option.key && styles.filterTextActive]}>{option.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
         </View>
-      ) : (
-        <View style={styles.filtersWrap}>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.filtersScroll}
-            contentContainerStyle={[styles.filters, { paddingHorizontal: pad }]}
-          >
-            {filters.map((filter) => (
-              <TouchableOpacity
-                key={filter.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: statusFilter === filter.key }}
-                style={[styles.filter, statusFilter === filter.key && styles.filterActive]}
-                onPress={() => setStatusFilter(filter.key)}
-              >
-                <Text style={[styles.filterText, statusFilter === filter.key && styles.filterTextActive]}>{filter.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+
+        <View style={styles.filterDivider} />
+
+        <View style={styles.filterGroup}>
+          <Text style={styles.filterLabel}>Status</Text>
+          {wide ? (
+            <View style={styles.filtersWide}>
+              {filters.map((filter) => (
+                <Pressable
+                  key={filter.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: statusFilter === filter.key }}
+                  style={({ pressed }) => [
+                    styles.filter,
+                    statusFilter !== filter.key && hoveredFilter === `status:${filter.key}` && FILTER_CHIP_HOVER,
+                    statusFilter === filter.key && styles.filterActive,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                  onHoverIn={() => setHoveredFilter(`status:${filter.key}`)}
+                  onHoverOut={() => setHoveredFilter('')}
+                  onPress={() => setStatusFilter(filter.key)}
+                >
+                  <Text style={[styles.filterText, statusFilter === filter.key && styles.filterTextActive]}>{filter.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.filtersScroll}
+              contentContainerStyle={styles.filters}
+            >
+              {filters.map((filter) => (
+                <Pressable
+                  key={filter.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: statusFilter === filter.key }}
+                  style={({ pressed }) => [
+                    styles.filter,
+                    statusFilter !== filter.key && hoveredFilter === `status:${filter.key}` && FILTER_CHIP_HOVER,
+                    statusFilter === filter.key && styles.filterActive,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                  onHoverIn={() => setHoveredFilter(`status:${filter.key}`)}
+                  onHoverOut={() => setHoveredFilter('')}
+                  onPress={() => setStatusFilter(filter.key)}
+                >
+                  <Text style={[styles.filterText, statusFilter === filter.key && styles.filterTextActive]}>{filter.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
         </View>
-      )}
+      </View>
+      </MasyarakatPageHeader>
       <View style={[styles.resultHeading, { paddingHorizontal: pad }]}>
         <Text style={styles.resultCount}>{filteredReports.length} laporan Anda</Text>
         <Text style={styles.sortLabel}>Terbaru di atas</Text>
@@ -236,8 +322,19 @@ export default function RiwayatScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent' },
-  filtersWrap: { flexShrink: 0, paddingTop: 18, paddingBottom: 4 },
-  filtersWrapWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  filtersWrap: {
+    flexShrink: 0,
+    paddingTop: 16,
+    paddingBottom: 16,
+    gap: 12,
+    backgroundColor: C.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: C.cardBorder,
+  },
+  filterGroup: { gap: 7 },
+  filterDivider: { height: 1, backgroundColor: C.cardBorderSoft },
+  filterLabel: { color: C.muted, fontSize: 10.5, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
+  filtersWide: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   filtersScroll: { flexGrow: 0, flexShrink: 0 },
   filters: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filter: { minHeight: 44, alignSelf: 'center', paddingHorizontal: 16, borderRadius: CITIZEN_RADIUS.pill, backgroundColor: C.surface, borderWidth: 1, borderColor: C.cardBorder, justifyContent: 'center' },

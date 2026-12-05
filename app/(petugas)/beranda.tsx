@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { categoryName, describeError, formatDateTime, statusMeta } from '@/lib/laporan-ui';
+import { ALL_MONTHS, FILTER_CHIP_HOVER, buildMonthOptions, matchesMonth } from '@/lib/periode';
 import {
   PetugasPageFooter,
   PetugasPageHeader,
@@ -58,6 +60,8 @@ export default function BerandaPetugasScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [monthFilter, setMonthFilter] = useState(ALL_MONTHS);
+  const [hoveredFilter, setHoveredFilter] = useState('');
 
   const loadTasks = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -81,11 +85,19 @@ export default function BerandaPetugasScreen() {
 
   useFocusEffect(useCallback(() => { void loadTasks(); }, [loadTasks]));
 
-  const activeTasks = useMemo(() => tasks.filter((task) => ACTIVE.includes(task.status)), [tasks]);
-  const finishedTasks = useMemo(() => tasks.filter((task) => task.status === 'resolved'), [tasks]);
+  const monthOptions = useMemo(
+    () => buildMonthOptions(tasks.map((task) => task.created_at)),
+    [tasks],
+  );
+  const monthTasks = useMemo(
+    () => tasks.filter((task) => matchesMonth(task.created_at, monthFilter)),
+    [monthFilter, tasks],
+  );
+  const activeTasks = useMemo(() => monthTasks.filter((task) => ACTIVE.includes(task.status)), [monthTasks]);
+  const finishedTasks = useMemo(() => monthTasks.filter((task) => task.status === 'resolved'), [monthTasks]);
   const inProgressCount = useMemo(
-    () => tasks.filter((task) => task.status === 'in_progress').length,
-    [tasks]
+    () => monthTasks.filter((task) => task.status === 'in_progress').length,
+    [monthTasks]
   );
 
   const today = useMemo(() => {
@@ -103,18 +115,52 @@ export default function BerandaPetugasScreen() {
     <PetugasShell
       section="tugas"
       header={(
-        <PetugasPageHeader
-          eyebrow="TUGAS LAPANGAN"
-          title={`Halo, ${firstName(profile?.nama)}`}
-          subtitle="Berikut daftar tugas yang perlu Anda tangani hari ini. Perbarui status agar warga dapat memantau progres."
-          note={today}
-          accessory={(
-            <View style={styles.heroBadge}>
-              <View style={styles.heroBadgeDot} />
-              <Text style={styles.heroBadgeText}>{activeTasks.length} aktif</Text>
+        <>
+          <PetugasPageHeader
+            eyebrow="TUGAS LAPANGAN"
+            title={`Halo, ${firstName(profile?.nama)}`}
+            subtitle="Berikut daftar tugas yang perlu Anda tangani hari ini. Perbarui status agar warga dapat memantau progres."
+            note={today}
+            accessory={(
+              <View style={styles.heroBadge}>
+                <View style={styles.heroBadgeDot} />
+                <Text style={styles.heroBadgeText}>{activeTasks.length} aktif</Text>
+              </View>
+            )}
+          />
+          <View style={styles.monthFilterBar}>
+            <View style={[styles.monthFilterInner, wide && styles.monthFilterInnerWide]}>
+              <Text style={styles.monthFilterLabel}>Bulan laporan</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.monthFilterRow}
+              >
+                {monthOptions.map((option) => (
+                  <Pressable
+                    key={option.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={option.accessibilityLabel}
+                    accessibilityState={{ selected: monthFilter === option.key }}
+                    style={({ pressed }) => [
+                      styles.monthChip,
+                      monthFilter !== option.key && hoveredFilter === `month:${option.key}` && FILTER_CHIP_HOVER,
+                      monthFilter === option.key && styles.monthChipActive,
+                      pressed && { opacity: 0.8 },
+                    ]}
+                    onHoverIn={() => setHoveredFilter(`month:${option.key}`)}
+                    onHoverOut={() => setHoveredFilter('')}
+                    onPress={() => setMonthFilter(option.key)}
+                  >
+                    <Text style={[styles.monthChipText, monthFilter === option.key && styles.monthChipTextActive]}>
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
             </View>
-          )}
-        />
+          </View>
+        </>
       )}
     >
       <ScrollView
@@ -190,7 +236,9 @@ export default function BerandaPetugasScreen() {
             </View>
             <Text style={styles.stateTitle}>Tidak ada tugas aktif</Text>
             <Text style={styles.stateText}>
-              Tugas baru dari admin desa akan muncul di sini. Tarik ke bawah untuk memuat ulang.
+              {monthFilter === ALL_MONTHS
+                ? 'Tugas baru dari admin desa akan muncul di sini. Tarik ke bawah untuk memuat ulang.'
+                : 'Tidak ada tugas aktif pada bulan ini. Pilih bulan lain untuk melihat tugas lainnya.'}
             </Text>
           </View>
         ) : (
@@ -303,6 +351,35 @@ const styles = StyleSheet.create({
   },
   heroBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.accent },
   heroBadgeText: { color: C.accentDeep, fontSize: 11, fontWeight: '800' },
+
+  monthFilterBar: {
+    backgroundColor: C.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+    paddingVertical: 10,
+  },
+  monthFilterInner: {
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
+    paddingHorizontal: 16,
+    gap: 7,
+  },
+  monthFilterInnerWide: { paddingHorizontal: 32 },
+  monthFilterLabel: { color: C.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
+  monthFilterRow: { gap: 8, alignItems: 'center', paddingRight: 4 },
+  monthChip: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: R.pill,
+    backgroundColor: C.surface,
+    borderWidth: 1,
+    borderColor: C.border,
+    justifyContent: 'center',
+  },
+  monthChipActive: { backgroundColor: C.accentSoft, borderColor: C.accentLine },
+  monthChipText: { color: C.textBody, fontSize: 12, fontWeight: '600' },
+  monthChipTextActive: { color: C.accentDeep, fontWeight: '800' },
 
   statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
 

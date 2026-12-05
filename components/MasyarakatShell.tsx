@@ -298,16 +298,33 @@ function MasyarakatBottomNav({ active, onNavigate }: { active: string; onNavigat
 }
 
 /** Header halaman dengan struktur yang sama seperti AdminPageHeader. */
-export function MasyarakatPageHeader({ eyebrow, title, subtitle, note }: { eyebrow?: string; title: string; subtitle?: string; note?: string }) {
+export function MasyarakatPageHeader({
+  eyebrow,
+  title,
+  subtitle,
+  note,
+  children,
+  extraKey,
+}: {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  note?: string;
+  /** Konten tambahan yang ikut mengecil bersama header, misalnya filter. */
+  children?: React.ReactNode;
+  /** Kunci tambahan agar tinggi header diukur ulang saat konten tambahan berubah. */
+  extraKey?: string;
+}) {
   const { desktop } = useMasyarakatShell();
   return (
-    <CollapsibleHeader measureKey={`${title}|${subtitle ?? ''}|${note ?? ''}`}>
+    <CollapsibleHeader measureKey={`${title}|${subtitle ?? ''}|${note ?? ''}|${extraKey ?? ''}`}>
       <View style={[styles.pageHeader, desktop && styles.pageHeaderDesktop]}>
         {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
         <Text style={[styles.pageTitle, desktop && styles.pageTitleDesktop]}>{title}</Text>
         {!!subtitle && <Text style={styles.pageSubtitle}>{subtitle}</Text>}
         {!!note && <Text style={styles.pageNote}>{note}</Text>}
       </View>
+      {children}
     </CollapsibleHeader>
   );
 }

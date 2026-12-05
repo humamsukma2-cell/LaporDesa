@@ -1,9 +1,10 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { STATUS_META, STATUS_ORDER, categoryName, describeError, formatDateTime, statusMeta } from '@/lib/laporan-ui';
+import { ALL_MONTHS, FILTER_CHIP_HOVER, buildMonthOptions, matchesMonth } from '@/lib/periode';
 import { AdminPageFooter, AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C, ADMIN_RADIUS as R, ADMIN_CARD_SHADOW } from '@/lib/theme';
@@ -35,6 +36,8 @@ export default function DaftarLaporanAdminScreen() {
   }, [params.status]);
 
   const [filter, setFilter] = useState<Filter>(initialFilter);
+  const [monthFilter, setMonthFilter] = useState(ALL_MONTHS);
+  const [hoveredFilter, setHoveredFilter] = useState('');
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,9 +64,17 @@ export default function DaftarLaporanAdminScreen() {
 
   useFocusEffect(useCallback(() => { void loadReports(); }, [loadReports]));
 
+  const monthOptions = useMemo(
+    () => buildMonthOptions(reports.map((report) => report.created_at)),
+    [reports],
+  );
+  const monthReports = useMemo(
+    () => reports.filter((report) => matchesMonth(report.created_at, monthFilter)),
+    [monthFilter, reports],
+  );
   const visibleReports = useMemo(
-    () => (filter === 'all' ? reports : reports.filter((report) => report.status === filter)),
-    [filter, reports],
+    () => (filter === 'all' ? monthReports : monthReports.filter((report) => report.status === filter)),
+    [filter, monthReports],
   );
 
   const renderItem = ({ item }: { item: ReportItem }) => {
@@ -112,42 +123,87 @@ export default function DaftarLaporanAdminScreen() {
     <AdminShell
       section="daftar-laporan"
       header={(
-        <AdminPageHeader
-          eyebrow="DAFTAR LAPORAN"
-          title="Daftar Laporan"
-          subtitle="Tinjau laporan warga dan buka detail untuk tindak lanjut."
-          note={loading ? 'Memuat data laporan…' : `${visibleReports.length} laporan pada filter ini.`}
-        />
+        <>
+          <AdminPageHeader
+            eyebrow="DAFTAR LAPORAN"
+            title="Daftar Laporan"
+            subtitle="Tinjau laporan warga dan buka detail untuk tindak lanjut."
+            note={loading ? 'Memuat data laporan…' : `${visibleReports.length} laporan pada filter ini.`}
+          />
+          <View style={styles.filterBar}>
+            <View style={styles.filterGroup}>
+              <Text style={styles.filterLabel}>Bulan</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+                {monthOptions.map((option) => (
+                  <Pressable
+                    key={option.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={option.accessibilityLabel}
+                    accessibilityState={{ selected: monthFilter === option.key }}
+                    style={({ pressed }) => [
+                      styles.filterChip,
+                      monthFilter !== option.key && hoveredFilter === `month:${option.key}` && FILTER_CHIP_HOVER,
+                      monthFilter === option.key && styles.filterChipActive,
+                      pressed && { opacity: 0.8 },
+                    ]}
+                    onHoverIn={() => setHoveredFilter(`month:${option.key}`)}
+                    onHoverOut={() => setHoveredFilter('')}
+                    onPress={() => setMonthFilter(option.key)}
+                  >
+                    <Text style={[styles.filterText, monthFilter === option.key && styles.filterTextActive]}>{option.label}</Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+
+            <View style={styles.filterDivider} />
+
+            <View style={styles.filterGroup}>
+              <Text style={styles.filterLabel}>Status</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: filter === 'all' }}
+                  style={({ pressed }) => [
+                    styles.filterChip,
+                    filter !== 'all' && hoveredFilter === 'status:all' && FILTER_CHIP_HOVER,
+                    filter === 'all' && styles.filterChipActive,
+                    pressed && { opacity: 0.8 },
+                  ]}
+                  onHoverIn={() => setHoveredFilter('status:all')}
+                  onHoverOut={() => setHoveredFilter('')}
+                  onPress={() => setFilter('all')}
+                >
+                  <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>Semua ({monthReports.length})</Text>
+                </Pressable>
+                {STATUS_ORDER.map((status) => {
+                  const amount = monthReports.filter((report) => report.status === status).length;
+                  return (
+                    <Pressable
+                      key={status}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: filter === status }}
+                      style={({ pressed }) => [
+                        styles.filterChip,
+                        filter !== status && hoveredFilter === `status:${status}` && FILTER_CHIP_HOVER,
+                        filter === status && styles.filterChipActive,
+                        pressed && { opacity: 0.8 },
+                      ]}
+                      onHoverIn={() => setHoveredFilter(`status:${status}`)}
+                      onHoverOut={() => setHoveredFilter('')}
+                      onPress={() => setFilter(status)}
+                    >
+                      <Text style={[styles.filterText, filter === status && styles.filterTextActive]}>{STATUS_META[status].label} ({amount})</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </View>
+        </>
       )}
     >
       <View style={styles.page}>
-        <View style={styles.filterBar}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === 'all' }}
-              style={[styles.filterChip, filter === 'all' && styles.filterChipActive]}
-              onPress={() => setFilter('all')}
-            >
-              <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>Semua ({reports.length})</Text>
-            </TouchableOpacity>
-            {STATUS_ORDER.map((status) => {
-              const amount = reports.filter((report) => report.status === status).length;
-              return (
-                <TouchableOpacity
-                  key={status}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: filter === status }}
-                  style={[styles.filterChip, filter === status && styles.filterChipActive]}
-                  onPress={() => setFilter(status)}
-                >
-                  <Text style={[styles.filterText, filter === status && styles.filterTextActive]}>{STATUS_META[status].label} ({amount})</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
-
         {loading ? (
           <View style={styles.center}><ActivityIndicator size="large" color={C.primary} /><Text style={styles.muted}>Memuat laporan…</Text></View>
         ) : errorMessage ? (
@@ -182,8 +238,11 @@ export default function DaftarLaporanAdminScreen() {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: C.background },
   listContainer: { flex: 1 },
-  filterBar: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border },
-  filterRow: { paddingHorizontal: 20, paddingVertical: 12, gap: 8, alignItems: 'center' },
+  filterBar: { backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.border, paddingTop: 10, paddingBottom: 10 },
+  filterGroup: { gap: 7 },
+  filterLabel: { color: C.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase', paddingHorizontal: 20 },
+  filterRow: { paddingHorizontal: 20, gap: 8, alignItems: 'center' },
+  filterDivider: { height: 1, backgroundColor: C.borderSoft, marginHorizontal: 20, marginTop: 10, marginBottom: 2 },
   filterChip: { borderWidth: 1, borderColor: C.border, borderRadius: 999, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center', backgroundColor: C.surface },
   filterChipActive: { backgroundColor: C.primary, borderColor: C.primary },
   filterText: { color: C.textBody, fontSize: 12, fontWeight: '600' },

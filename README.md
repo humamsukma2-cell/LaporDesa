@@ -86,14 +86,15 @@ LaporDesa/
 
 ### Masyarakat (Pelapor)
 - ✅ Registrasi dan login
-- ✅ Buat laporan dengan foto dan GPS (wajib di lokasi)
-- ✅ Isi patokan lokasi teks
+- ✅ Buat laporan dengan foto, patokan lokasi, dan GPS opsional
 - ✅ Pantau status laporan
+- ✅ Filter riwayat berdasarkan status dan bulan
 - ✅ Lengkapi informasi tambahan jika diminta admin
 - ✅ Lihat RAB yang diterbitkan
 
 ### Admin Desa
 - ✅ Dashboard ringkasan laporan
+- ✅ Filter laporan berdasarkan status dan bulan
 - ✅ Verifikasi laporan (terima/tolak/minta info)
 - ✅ Penilaian prioritas (4 kriteria berbobot)
 - ✅ Penugasan petugas
@@ -101,6 +102,7 @@ LaporDesa/
 
 ### Petugas Lapangan
 - ✅ Lihat daftar tugas yang ditugaskan
+- ✅ Filter tugas berdasarkan bulan
 - ✅ Update status pekerjaan
 - ✅ Upload foto hasil penanganan
 - ✅ Lihat RAB pada tugas
@@ -155,9 +157,9 @@ Untuk menguji aplikasi, gunakan akun seed:
 - Maksimal: 3 foto per laporan/hasil
 
 ### GPS
-- Pelapor harus di lokasi kerusakan
-- Tampilkan akurasi GPS
+- GPS bersifat opsional sebagai informasi tambahan
 - Patokan lokasi teks wajib diisi
+- Akurasi GPS ditampilkan jika tersedia
 - Koordinat dibuka via aplikasi Maps bawaan (Linking)
 
 ### PDF RAB
