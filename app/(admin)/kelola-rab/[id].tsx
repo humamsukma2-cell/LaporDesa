@@ -6,6 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
+import { getUploadBodySize, readLocalFileForUpload } from '@/lib/local-file';
 import { AdminPageFooter, AdminPageHeader, AdminSectionTitle, AdminShell } from '@/components/admin/AdminShell';
 import { useHeaderScroll } from '@/components/CollapsibleHeader';
 import { ADMIN_COLORS as C, ADMIN_RADIUS as R, ADMIN_CARD_SHADOW } from '@/lib/theme';
@@ -132,7 +133,7 @@ export default function KelolaRabAdminScreen() {
 </div></body></html>`;
   }
 
-  async function generatePdfBlob(): Promise<Blob> {
+  async function generatePdfBlob(): Promise<Blob | ArrayBuffer> {
     if (Platform.OS === 'web') {
       const pdf = new jsPDF({ format: 'a4', unit: 'mm' });
       const margin = 20;
@@ -192,20 +193,18 @@ export default function KelolaRabAdminScreen() {
     if (!generated || typeof generated.uri !== 'string' || !generated.uri.trim()) {
       throw new Error('PDF gagal dibuat oleh perangkat. Pastikan aplikasi sudah dibangun ulang setelah pemasangan expo-print.');
     }
-    const response = await fetch(generated.uri);
-    if (!response.ok) throw new Error('PDF hasil generate tidak dapat dibaca.');
-    const blob = await response.blob();
-    if (!blob.size) throw new Error('PDF yang dihasilkan kosong.');
-    return blob;
+    const body = await readLocalFileForUpload({ uri: generated.uri }, 'PDF hasil generate');
+    if (getUploadBodySize(body) === 0) throw new Error('PDF yang dihasilkan kosong.');
+    return body;
   }
 
-  async function uploadGeneratedPdf(path: string, blob: Blob) {
-    const { error: uploadError } = await supabase.storage.from(RAB_BUCKET).upload(path, blob, {
+  async function uploadGeneratedPdf(path: string, body: Blob | ArrayBuffer) {
+    const { error: uploadError } = await supabase.storage.from(RAB_BUCKET).upload(path, body, {
       contentType: 'application/pdf',
       upsert: false,
     });
     if (uploadError) throw uploadError;
-    return blob.size;
+    return getUploadBodySize(body);
   }
 
   async function saveDraft() {

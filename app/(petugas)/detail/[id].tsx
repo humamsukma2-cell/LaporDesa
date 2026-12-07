@@ -16,6 +16,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { getUploadBodySize, readLocalFileForUpload } from '@/lib/local-file';
 import { categoryName, describeError, formatDateTime, priorityMeta, statusMeta } from '@/lib/laporan-ui';
 import { fetchPublishedRab, type RabWithVersion } from '@/lib/rab';
 import { RabPanel } from '@/components/RabPanel';
@@ -242,12 +243,10 @@ export default function DetailTugasPetugasScreen() {
           [{ resize: { width: 1600 } }],
           { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG }
         );
-        const response = await fetch(compressed.uri);
-        if (!response.ok) throw new Error('Foto tidak dapat dibaca.');
-        const blob = await response.blob();
-        if (blob.size > 5 * 1024 * 1024) throw new Error('Satu foto > 5 MB.');
+        const body = await readLocalFileForUpload({ uri: compressed.uri }, 'Foto hasil');
+        if (getUploadBodySize(body) > 5 * 1024 * 1024) throw new Error('Satu foto > 5 MB.');
         const path = `${id}/hasil-${Date.now()}-${index}.jpg`;
-        const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+        const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: 'image/jpeg', upsert: false });
         if (uploadError) throw uploadError;
         uploadedPaths.push(path);
         rows.push({ laporan_id: id, path, jenis: 'hasil_penanganan', uploaded_by: uploaderId });

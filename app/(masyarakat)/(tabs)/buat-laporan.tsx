@@ -19,6 +19,7 @@ import { useRouter } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
+import { getLocalFileSize, getUploadBodySize, readLocalFileForUpload } from '@/lib/local-file';
 import { KATEGORI_INFRASTRUKTUR, FOTO_CONFIG } from '@/lib/constants';
 import { TingkatType } from '@/types';
 import { CITIZEN_CARD_SHADOW, CITIZEN_COLORS as C, CITIZEN_RADIUS } from '@/lib/masyarakat-theme';
@@ -28,7 +29,7 @@ import { useHeaderScroll } from '@/components/CollapsibleHeader';
 const MAX_IMAGE_BYTES = FOTO_CONFIG.MAX_SIZE_TOTAL;
 const MAX_IMAGE_COUNT = 3;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png'];
-type SelectedPhoto = { uri: string; mimeType: string; size: number };
+type SelectedPhoto = { uri: string; mimeType: string; size: number; file?: Blob };
 type FeatherIconName = React.ComponentProps<typeof Feather>['name'];
 type BadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 type LocationStatus = 'idle' | 'loading' | 'saved' | 'unavailable';
@@ -175,6 +176,9 @@ export default function BuatLaporanScreen() {
     if (raw.includes('duplicate')) {
       return 'Laporan ini sepertinya sudah terkirim. Cek riwayat laporan Anda.';
     }
+    if (raw.includes('foto') && (raw.includes('tidak dapat dibaca') || raw.includes('tidak ditemukan') || raw.includes('kosong'))) {
+      return 'Foto tidak dapat dibaca dari perangkat. Coba pilih ulang foto atau gunakan foto lain.';
+    }
     return 'Laporan belum berhasil dikirim. Silakan coba lagi beberapa saat.';
   }
 
@@ -229,11 +233,10 @@ export default function BuatLaporanScreen() {
             { compress: 0.72, format: ImageManipulator.SaveFormat.JPEG }
           );
           uri = compressed.uri;
-          const response = await fetch(uri);
-          size = (await response.blob()).size;
+          size = await getLocalFileSize({ uri }, 'Foto hasil kompresi');
           added.push({ uri, mimeType: 'image/jpeg', size });
         } else {
-          added.push({ uri, mimeType, size });
+          added.push({ uri, mimeType, size, file: asset.file });
         }
       }
 
@@ -287,12 +290,14 @@ export default function BuatLaporanScreen() {
       const photo = photos[index];
       const extension = photo.mimeType === 'image/png' ? 'png' : 'jpg';
       const path = `${reportId}/awal-${Date.now()}-${index}.${extension}`;
-      const response = await fetch(photo.uri);
-      if (!response.ok) throw new Error(`Foto ${index + 1} tidak dapat dibaca dari perangkat.`);
-      const blob = await response.blob();
+      const body = await readLocalFileForUpload(
+        { uri: photo.uri, file: photo.file },
+        `Foto ${index + 1}`
+      );
+      if (getUploadBodySize(body) === 0) throw new Error(`Foto ${index + 1} kosong.`);
       const { error: uploadError } = await supabase.storage
         .from('foto-laporan')
-        .upload(path, blob, { contentType: photo.mimeType, upsert: false });
+        .upload(path, body, { contentType: photo.mimeType, upsert: false });
       if (uploadError) throw uploadError;
       uploadedPaths.push(path);
       photoRows.push({
