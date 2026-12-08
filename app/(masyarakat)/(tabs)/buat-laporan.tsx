@@ -425,20 +425,22 @@ export default function BuatLaporanScreen() {
               <Text style={styles.successCodeLabel}>Nomor laporan</Text>
               <Text style={styles.successCode}>{successReport.code || successReport.id}</Text>
             </View>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.submitButton}
-              onPress={() => router.replace('/(masyarakat)/(tabs)/riwayat')}
-            >
-              <Text style={styles.submitText}>Lihat riwayat laporan</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.secondaryButton}
-              onPress={resetForm}
-            >
-              <Text style={styles.secondaryButtonText}>Buat laporan lagi</Text>
-            </TouchableOpacity>
+            <View style={styles.successActions}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.submitButton, styles.successActionButton]}
+                onPress={() => router.replace('/(masyarakat)/(tabs)/riwayat')}
+              >
+                <Text style={styles.submitText}>Lihat riwayat laporan</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.secondaryButton, styles.successActionButton]}
+                onPress={resetForm}
+              >
+                <Text style={styles.secondaryButtonText}>Buat laporan lagi</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </ScrollView>
       </View>
@@ -731,4 +733,6 @@ const styles = StyleSheet.create({
   successCodeBox: { backgroundColor: C.surfaceSubtle, borderWidth: 1, borderColor: C.cardBorder, borderRadius: CITIZEN_RADIUS.inner, padding: 14, marginTop: 20, alignItems: 'center' },
   successCodeLabel: { color: C.muted, fontSize: 11, fontWeight: '600' },
   successCode: { color: C.text, fontSize: 17, fontWeight: '800', marginTop: 4, letterSpacing: 0.3 },
+  successActions: { width: '100%', alignItems: 'center', marginTop: 20, gap: 10 },
+  successActionButton: { alignSelf: 'stretch', width: '100%', marginTop: 0, marginVertical: 0 },
 });
